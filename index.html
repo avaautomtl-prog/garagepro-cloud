@@ -104,7 +104,7 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
 
 <header>
   <div class="brand">GARAGEPRO CLOUD<small data-i18n="tagline">GARAGE MANAGEMENT • GESTION DE GARAGE</small></div>
-  <div class="head-actions"><span class="head-pill">QUEBEC • CAD</span><span id="cloudHeaderStatus" class="head-pill" role="status" aria-live="polite">Local • sign-in required</span><button class="secondary" onclick="toggleLanguage()" id="langBtn">FR / EN</button><button class="secondary" onclick="exportData()" data-i18n="backup">Export backup</button></div>
+  <div class="head-actions"><span class="head-pill">QUEBEC • CAD</span><span id="cloudHeaderStatus" class="head-pill" role="status" aria-live="polite">Standalone • local data</span><button class="secondary" id="cloudAccountBtn" type="button" onclick="location.href='login.html'">Sign in / Register</button><button class="secondary" onclick="toggleLanguage()" id="langBtn">FR / EN</button><button class="secondary" onclick="exportData()" data-i18n="backup">Export backup</button></div>
 </header>
 <div class="layout">
 <aside>
@@ -471,7 +471,8 @@ let cloudClient=null, cloudUser=null, cloudBusy=false, cloudOrgId=null, cloudRol
 let gpTeamMembers=[];
 function cloudConfig(){try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{}')}catch(e){return {}}}
 function installCloudConfig(){const c={url:GARAGEPRO_SUPABASE_URL,key:GARAGEPRO_SUPABASE_KEY};localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(c));const u=document.getElementById('cloud-url'),k=document.getElementById('cloud-key');if(u)u.value=c.url;if(k)k.value=c.key;}
-function cloudStatus(message,kind=''){const el=document.getElementById('cloudStatus');if(el){el.textContent=message;el.className='badge '+kind}const head=document.getElementById('cloudHeaderStatus');if(head){head.textContent=message;head.title=message;head.style.borderColor=kind==='cancel'?'#ffb4b4':kind==='done'?'#9bd8b3':'#ffffff55'}}
+function updateCloudAccountButton(){const b=document.getElementById('cloudAccountBtn');if(!b)return;if(cloudUser){b.textContent='Sign out';b.onclick=()=>cloudLogout();b.title=cloudUser.email||'Signed in'}else{b.textContent='Sign in / Register';b.onclick=()=>location.href='login.html';b.title='Sign in to sync across devices'}}
+function cloudStatus(message,kind=''){const el=document.getElementById('cloudStatus');if(el){el.textContent=message;el.className='badge '+kind}const head=document.getElementById('cloudHeaderStatus');if(head){head.textContent=message;head.title=message;head.style.borderColor=kind==='cancel'?'#ffb4b4':kind==='done'?'#9bd8b3':'#ffffff55'}updateCloudAccountButton()}
 function initCloudClient(){
   installCloudConfig();
   const c=cloudConfig();
@@ -720,7 +721,7 @@ async function addTeamMember(){
 }
 async function cloudLogout(){
   if(cloudClient&&cloudUser){await cloudSave();await cloudClient.auth.signOut()}
-  cloudUser=null;cloudOrgId=null;cloudRole=null;cloudStatus('Signed out • local mode','');document.querySelectorAll('.navbtn[data-page]').forEach(b=>b.style.display='');
+  cloudUser=null;cloudOrgId=null;cloudRole=null;cloudStatus('Signed out • standalone mode','');updateCloudAccountButton();document.querySelectorAll('.navbtn[data-page]').forEach(b=>b.style.display='');
 }
 function saveCloudConfigOnly(){
   installCloudConfig();
@@ -728,7 +729,7 @@ function saveCloudConfigOnly(){
     cloudClient.auth.getSession().then(async ({data,error})=>{
       if(error){cloudStatus('Cloud session check failed','cancel');return;}
       if(data.session){cloudUser=data.session.user;await cloudLoad();}
-      else cloudStatus('GaragePro Cloud connected • sign in to sync','wait');
+      else cloudStatus('Standalone mode • sign in to sync across devices','wait');
     });
   }else cloudStatus('Cloud client unavailable • check internet connection','cancel');
 }
@@ -1147,7 +1148,7 @@ function exportData(){let blob=new Blob([JSON.stringify({app:'GaragePro Cloud',v
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x||!Array.isArray(x.orders))throw Error('invalid');if(!confirm(t('confirmImport')))return;db={...x,orders:x.orders,expenses:Array.isArray(x.expenses)?x.expenses:[],appointments:Array.isArray(x.appointments)?x.appointments:[],inventory:Array.isArray(x.inventory)?x.inventory:[],employees:Array.isArray(x.employees)?x.employees:[],stockMoves:Array.isArray(x.stockMoves)?x.stockMoves:[],timeEntries:Array.isArray(x.timeEntries)?x.timeEntries:[],purchaseOrders:Array.isArray(x.purchaseOrders)?x.purchaseOrders:[],maintenanceReminders:Array.isArray(x.maintenanceReminders)?x.maintenanceReminders:[],serviceHistory:Array.isArray(x.serviceHistory)?x.serviceHistory:[],bookingRequests:Array.isArray(x.bookingRequests)?x.bookingRequests:[],inspections:Array.isArray(x.inspections)?x.inspections:[],settings:{gst:5,qst:9.975,...(x.settings||{})}};persist();toast(t('backupImported'));renderDashboard();updateCustomerOptions();loadSettings()}catch(err){alert(t('invalidBackup'))}finally{e.target.value=''}};r.readAsText(f)}
 function clearAllData(){if(!confirm(t('confirmClear')))return;localStorage.removeItem(KEY);db={orders:[],expenses:[],appointments:[],inventory:[],employees:[],stockMoves:[],timeEntries:[],purchaseOrders:[],maintenanceReminders:[],serviceHistory:[],bookingRequests:[],inspections:[],settings:{gst:5,qst:9.975}};persist();renderDashboard();updateCustomerOptions();loadSettings();toast(lang==='en'?'Local data cleared.':'Données locales effacées.')}
 document.getElementById('f-status').addEventListener('change',()=>{document.getElementById('formStatus').textContent=document.getElementById('f-status').value.toUpperCase()});
-renderDashboard();loadSettings();updateCustomerOptions();clearExpenseForm();updateOrderOptions();applyLanguage();installCloudConfig();cloudStatus('Local-first mode • cloud not activated','wait');
+renderDashboard();loadSettings();updateCustomerOptions();clearExpenseForm();updateOrderOptions();applyLanguage();installCloudConfig();cloudStatus('Standalone mode • sign in to sync across devices','wait');updateCloudAccountButton();
 </script>
 
 <script>
