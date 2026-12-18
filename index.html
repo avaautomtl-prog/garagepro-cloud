@@ -112,6 +112,7 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
   <button class="navbtn active" data-page="dashboard" onclick="showPage('dashboard')">▦ <span data-i18n="dashboard">Dashboard</span></button>
   <button class="navbtn" data-page="orders" onclick="showPage('orders')">▤ <span data-i18n="orders">Work orders</span></button>
   <button class="navbtn" data-page="receivables" onclick="showPage('receivables')">＄ <span>Accounts receivable / Comptes clients</span></button>
+  <button class="navbtn" data-page="closing" onclick="showPage('closing')">▣ <span>Daily closing / Fermeture quotidienne</span></button>
   <button class="navbtn" data-page="new" onclick="newOrder()">＋ <span data-i18n="newOrder">New work order</span></button>
   <button class="navbtn" data-page="customers" onclick="showPage('customers')">♙ <span data-i18n="customers">Customers & vehicles</span></button>
   <button class="navbtn" data-page="schedule" onclick="showPage('schedule')">▦ <span data-i18n="schedule">Scheduling</span></button>
@@ -162,6 +163,21 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
     <div id="arTable"></div>
   </div>
   <div class="panel"><div class="row"><h2>Payment activity / Activité des paiements</h2><span class="hint">Based on recorded payment entries</span></div><div id="arPaymentActivity"></div></div>
+</section>
+
+<section id="page-closing" class="hidden">
+  <div class="row"><div><h1>Daily cash closing / Fermeture de caisse</h1><div class="sub">Reconcile recorded payments by tender, count cash and preserve an immutable daily close.</div></div><button class="secondary" onclick="gpRenderCashClosing()">Refresh / Actualiser</button></div>
+  <div class="panel">
+    <div class="formgrid">
+      <div class="field"><label>Business date / Date</label><input id="gpCloseDate" type="date" onchange="gpRenderCashClosing()"></div>
+      <div class="field"><label>Physical cash counted / Espèces comptées (CAD)</label><input id="gpCashCounted" type="number" min="0" step="0.01" placeholder="0.00" oninput="gpRenderCashClosing()"></div>
+    </div>
+    <div class="field" style="margin-top:10px"><label>Closing notes / Notes de fermeture</label><textarea id="gpCloseNote" rows="2" maxlength="1000" placeholder="Optional notes / Notes facultatives"></textarea></div>
+    <div id="gpClosingStatus" class="note" style="margin-top:12px">Select a date to review payments.</div>
+    <div id="gpClosingSummary" style="margin-top:14px"></div>
+    <div class="toolbar" style="margin-top:14px"><button class="secondary" onclick="gpPrintCashClosing()">Print preview / Aperçu</button><button class="primary" id="gpCloseDayBtn" onclick="gpCloseCashDay()">Close day / Fermer la journée</button></div>
+  </div>
+  <div class="panel"><h2>Closing history / Historique des fermetures</h2><div id="gpClosingHistory"></div></div>
 </section>
 
 <section id="page-orders" class="hidden">
@@ -700,8 +716,8 @@ fr:{schedule:'Rendez-vous',scheduleSub:'Planifiez les rendez-vous et organisez l
 };
 let lang=localStorage.getItem('ava_auto_lang')||'en';
 let db=loadDB(),editingId=null,draftItems=[];
-function loadDB(){try{let d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.orders))return {...d,orders:d.orders,expenses:Array.isArray(d.expenses)?d.expenses:[],appointments:Array.isArray(d.appointments)?d.appointments:[],inventory:Array.isArray(d.inventory)?d.inventory:[],employees:Array.isArray(d.employees)?d.employees:[],stockMoves:Array.isArray(d.stockMoves)?d.stockMoves:[],timeEntries:Array.isArray(d.timeEntries)?d.timeEntries:[],purchaseOrders:Array.isArray(d.purchaseOrders)?d.purchaseOrders:[],maintenanceReminders:Array.isArray(d.maintenanceReminders)?d.maintenanceReminders:[],serviceHistory:Array.isArray(d.serviceHistory)?d.serviceHistory:[],settings:{gst:5,qst:9.975,...(d.settings||{})}};for(const k of OLD_KEYS){let old=JSON.parse(localStorage.getItem(k));if(old&&Array.isArray(old.orders)){let migrated={orders:old.orders,expenses:Array.isArray(old.expenses)?old.expenses:[],appointments:Array.isArray(old.appointments)?old.appointments:[],settings:{gst:5,qst:9.975,...(old.settings||{})}};localStorage.setItem(KEY,JSON.stringify(migrated));return migrated}}}catch(e){}return {orders:[],expenses:[],appointments:[],inventory:[],employees:[],stockMoves:[],timeEntries:[],purchaseOrders:[],maintenanceReminders:[],serviceHistory:[],bookingRequests:[],inspections:[],settings:{gst:5,qst:9.975}}}
-function persist(){try{db.expenses=Array.isArray(db.expenses)?db.expenses:[];db.appointments=Array.isArray(db.appointments)?db.appointments:[];db.inventory=Array.isArray(db.inventory)?db.inventory:[];db.employees=Array.isArray(db.employees)?db.employees:[];db.stockMoves=Array.isArray(db.stockMoves)?db.stockMoves:[];db.timeEntries=Array.isArray(db.timeEntries)?db.timeEntries:[];db.purchaseOrders=Array.isArray(db.purchaseOrders)?db.purchaseOrders:[];db.maintenanceReminders=Array.isArray(db.maintenanceReminders)?db.maintenanceReminders:[];db.serviceHistory=Array.isArray(db.serviceHistory)?db.serviceHistory:[];db.bookingRequests=Array.isArray(db.bookingRequests)?db.bookingRequests:[];db.inspections=Array.isArray(db.inspections)?db.inspections:[];localStorage.setItem(KEY,JSON.stringify(db));if(cloudClient&&cloudUser&&cloudOrgId){clearTimeout(window.__avaCloudSaveTimer);window.__avaCloudSaveTimer=setTimeout(()=>cloudSave(),700)}return true}catch(e){alert('Could not save locally. Browser storage may be full or disabled. Export a backup and free space, then try again.');return false}}
+function loadDB(){try{let d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.orders))return {...d,orders:d.orders,expenses:Array.isArray(d.expenses)?d.expenses:[],appointments:Array.isArray(d.appointments)?d.appointments:[],inventory:Array.isArray(d.inventory)?d.inventory:[],employees:Array.isArray(d.employees)?d.employees:[],stockMoves:Array.isArray(d.stockMoves)?d.stockMoves:[],timeEntries:Array.isArray(d.timeEntries)?d.timeEntries:[],purchaseOrders:Array.isArray(d.purchaseOrders)?d.purchaseOrders:[],maintenanceReminders:Array.isArray(d.maintenanceReminders)?d.maintenanceReminders:[],serviceHistory:Array.isArray(d.serviceHistory)?d.serviceHistory:[],settings:{gst:5,qst:9.975,...(d.settings||{})}};for(const k of OLD_KEYS){let old=JSON.parse(localStorage.getItem(k));if(old&&Array.isArray(old.orders)){let migrated={orders:old.orders,expenses:Array.isArray(old.expenses)?old.expenses:[],appointments:Array.isArray(old.appointments)?old.appointments:[],settings:{gst:5,qst:9.975,...(old.settings||{})}};localStorage.setItem(KEY,JSON.stringify(migrated));return migrated}}}catch(e){}return {orders:[],expenses:[],appointments:[],inventory:[],employees:[],stockMoves:[],timeEntries:[],purchaseOrders:[],maintenanceReminders:[],serviceHistory:[],bookingRequests:[],inspections:[],cashClosings:[],settings:{gst:5,qst:9.975}}}
+function persist(){try{db.expenses=Array.isArray(db.expenses)?db.expenses:[];db.appointments=Array.isArray(db.appointments)?db.appointments:[];db.inventory=Array.isArray(db.inventory)?db.inventory:[];db.employees=Array.isArray(db.employees)?db.employees:[];db.stockMoves=Array.isArray(db.stockMoves)?db.stockMoves:[];db.timeEntries=Array.isArray(db.timeEntries)?db.timeEntries:[];db.purchaseOrders=Array.isArray(db.purchaseOrders)?db.purchaseOrders:[];db.maintenanceReminders=Array.isArray(db.maintenanceReminders)?db.maintenanceReminders:[];db.serviceHistory=Array.isArray(db.serviceHistory)?db.serviceHistory:[];db.bookingRequests=Array.isArray(db.bookingRequests)?db.bookingRequests:[];db.inspections=Array.isArray(db.inspections)?db.inspections:[];db.cashClosings=Array.isArray(db.cashClosings)?db.cashClosings:[];localStorage.setItem(KEY,JSON.stringify(db));if(cloudClient&&cloudUser&&cloudOrgId){clearTimeout(window.__avaCloudSaveTimer);window.__avaCloudSaveTimer=setTimeout(()=>cloudSave(),700)}return true}catch(e){alert('Could not save locally. Browser storage may be full or disabled. Export a backup and free space, then try again.');return false}}
 function t(k){return translations[lang][k]||translations.en[k]||k}
 function applyLanguage(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(el=>{let k=el.dataset.i18n;if(translations[lang][k])el.textContent=translations[lang][k]});document.getElementById('langBtn').textContent=lang==='en'?'FR / EN':'EN / FR';document.getElementById('orderSearch').placeholder=lang==='en'?'Search order, customer, plate, VIN...':'Rechercher bon, client, plaque, NIV...';document.getElementById('customerSearch').placeholder=lang==='en'?'Search name, phone, plate or VIN...':'Rechercher nom, téléphone, plaque ou NIV...';renderDashboard();if(!document.getElementById('page-orders').classList.contains('hidden'))renderOrders();if(!document.getElementById('page-customers').classList.contains('hidden'))renderCustomers();if(!document.getElementById('page-schedule').classList.contains('hidden'))renderSchedule()}
 function toggleLanguage(){lang=lang==='en'?'fr':'en';localStorage.setItem('ava_auto_lang',lang);applyLanguage()}
@@ -712,7 +728,7 @@ let dirty=false;
 document.getElementById('page-new').addEventListener('input',()=>dirty=true);
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&!document.getElementById('page-new').classList.contains('hidden')){e.preventDefault();saveOrder()}});
-function showPage(p){if(p!=='new'&&dirty&&!document.getElementById('page-new').classList.contains('hidden')){if(!confirm(lang==='fr'?'Modifications non enregistrées. Quitter quand même ?':'You have unsaved changes. Leave without saving?'))return}dirty=false;document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='dashboard')renderDashboard();if(p==='receivables')renderReceivables();if(p==='orders')renderOrders();if(p==='customers')renderCustomers();if(p==='schedule'){initSchedule();renderSchedule()}if(p==='expenses'){renderExpenses();updateOrderOptions()}if(p==='reports')renderReports();if(p==='inventory')gpRenderInventory();if(p==='employees'){gpRenderEmployees();gpRenderTime()}if(p==='advanced')gpRenderAdvanced();if(p==='maintenance')gpRenderMaintenance();if(p==='settings')loadSettings()}
+function showPage(p){if(p!=='new'&&dirty&&!document.getElementById('page-new').classList.contains('hidden')){if(!confirm(lang==='fr'?'Modifications non enregistrées. Quitter quand même ?':'You have unsaved changes. Leave without saving?'))return}dirty=false;document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='dashboard')renderDashboard();if(p==='receivables')renderReceivables();if(p==='closing')gpRenderCashClosing();if(p==='orders')renderOrders();if(p==='customers')renderCustomers();if(p==='schedule'){initSchedule();renderSchedule()}if(p==='expenses'){renderExpenses();updateOrderOptions()}if(p==='reports')renderReports();if(p==='inventory')gpRenderInventory();if(p==='employees'){gpRenderEmployees();gpRenderTime()}if(p==='advanced')gpRenderAdvanced();if(p==='maintenance')gpRenderMaintenance();if(p==='settings')loadSettings()}
 function nextNumber(){let max=db.orders.reduce((m,o)=>Math.max(m,parseInt((o.number||'').replace(/\D/g,''))||0),0);return 'AVA-'+String(max+1).padStart(5,'0')}
 function clearForm(){document.querySelectorAll('#page-new input,#page-new textarea').forEach(el=>{if(el.id!=='f-paid')el.value=''});document.querySelectorAll('#page-new select').forEach(el=>el.selectedIndex=0);document.getElementById('f-status').value='Open';document.getElementById('f-paid').value='0'}
 function newOrder(){editingId=null;draftItems=[{desc:'',type:'Labour',qty:1,price:0}];clearForm();document.getElementById('f-number').value=nextNumber();document.getElementById('f-date').value=new Date().toLocaleDateString('en-CA');document.getElementById('formTitle').textContent=lang==='en'?'New work order':'Nouveau bon de travail';document.getElementById('formStatus').textContent='DRAFT';document.getElementById('deleteBtn').classList.add('hidden');renderItems();updateCustomerOptions();showPage('new')}
@@ -741,6 +757,87 @@ function gpOrderPaid(order){
 }
 function gpOrderBalance(order){
  return Math.max(0,Math.round(((Number(order?.total)||0)-gpOrderPaid(order))*100)/100);
+}
+function gpDateLocal(value){
+ const d=value?new Date(value):new Date();
+ return Number.isFinite(d.getTime())?new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10):'';
+}
+function gpTenderKey(method){
+ const m=String(method||'').toLowerCase();
+ if(m.includes('cash')||m.includes('comptant'))return 'Cash';
+ if(m.includes('debit')||m.includes('débit'))return 'Debit';
+ if(m.includes('credit')||m.includes('crédit'))return 'Credit card';
+ if(m.includes('interac')||m.includes('e-transfer')||m.includes('virement'))return 'Interac';
+ if(m.includes('cheque')||m.includes('chèque'))return 'Cheque';
+ return 'Other';
+}
+function gpCashClosingData(date){
+ const rows=[];
+ (db.orders||[]).forEach(order=>{
+  const payments=Array.isArray(order.payments)?order.payments:[];
+  const byId=new Map(payments.map(p=>[String(p.id||''),p]));
+  payments.forEach(p=>{
+   if(!p||p.opening)return;
+   const when=p.date||p.createdAt||order.updated||order.created||order.date;
+   if(!when||gpDateLocal(when)!==date)return;
+   const amount=Math.round((Number(p.amount)||0)*100)/100;if(!amount)return;
+   const original=p.reversalOf?byId.get(String(p.reversalOf)):null;
+   const method=gpTenderKey(original?.method||p.method);
+   rows.push({method,amount,date:when,order,entry:p});
+  });
+ });
+ const tender={Cash:0,Debit:0,'Credit card':0,Interac:0,Cheque:0,Other:0};
+ rows.forEach(r=>tender[r.method]=Math.round((tender[r.method]+r.amount)*100)/100);
+ return {rows,tender,total:Math.round(Object.values(tender).reduce((a,b)=>a+b,0)*100)/100,cashExpected:tender.Cash};
+}
+async function gpRenderCashClosing(){
+ const dateEl=document.getElementById('gpCloseDate');if(!dateEl)return;
+ if(!dateEl.value)dateEl.value=gpDateLocal();
+ const date=dateEl.value,data=gpCashClosingData(date),counted=Math.round((Number(document.getElementById('gpCashCounted')?.value)||0)*100)/100;
+ const variance=Math.round((counted-data.cashExpected)*100)/100;
+ const existingLocal=(db.cashClosings||[]).find(x=>x.business_date===date);
+ let existing=existingLocal||null;
+ if(cloudClient&&cloudUser&&cloudOrgId){
+  const {data:remote,error}=await cloudClient.from('cash_closings').select('*').eq('org_id',cloudOrgId).eq('business_date',date).maybeSingle();
+  if(error){document.getElementById('gpClosingStatus').textContent='Could not load closing status: '+error.message;return}
+  if(remote)existing=remote;
+ }
+ const labels=['Cash','Debit','Credit card','Interac','Cheque','Other'];
+ document.getElementById('gpClosingSummary').innerHTML='<div class="tablewrap"><table><thead><tr><th>Payment type / Mode</th><th>Transactions</th><th>Net total</th></tr></thead><tbody>'+labels.map(k=>'<tr><td>'+k+'</td><td>'+data.rows.filter(x=>x.method===k).length+'</td><td class="num">'+money(data.tender[k])+'</td></tr>').join('')+'<tr><th>Total collected</th><th>'+data.rows.length+'</th><th class="num">'+money(data.total)+'</th></tr><tr><td>Expected cash / Espèces attendues</td><td></td><th class="num">'+money(data.cashExpected)+'</th></tr><tr><td>Cash counted / Espèces comptées</td><td></td><th class="num">'+money(existing?existing.cash_counted:counted)+'</th></tr><tr><th>Difference / Écart</th><td></td><th class="num">'+money(existing?existing.cash_variance:variance)+'</th></tr></tbody></table></div>';
+ const status=document.getElementById('gpClosingStatus'),btn=document.getElementById('gpCloseDayBtn');
+ if(existing){status.textContent='CLOSED / FERMÉE — '+(existing.closed_at||'').replace('T',' ').slice(0,19)+' • This record is locked.';btn.disabled=true;btn.textContent='Already closed / Déjà fermée';}
+ else {status.textContent=data.rows.length+' payment entries included. Opening balances are excluded; reversals reduce the original payment method.';btn.disabled=!!(cloudUser&&!['owner','admin','manager'].includes(cloudRole));btn.textContent=btn.disabled?'Manager access required / Accès gestionnaire requis':'Close day / Fermer la journée';}
+ const history=document.getElementById('gpClosingHistory');
+ if(history){
+  let list=[...(db.cashClosings||[])];
+  if(cloudClient&&cloudUser&&cloudOrgId){const h=await cloudClient.from('cash_closings').select('*').eq('org_id',cloudOrgId).order('business_date',{ascending:false}).limit(30);if(!h.error)list=h.data||list;}
+  history.innerHTML=list.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Collected</th><th>Cash expected</th><th>Cash counted</th><th>Difference</th><th>Status</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+esc(x.business_date)+'</td><td>'+money(x.total_collected)+'</td><td>'+money(x.cash_expected)+'</td><td>'+money(x.cash_counted)+'</td><td>'+money(x.cash_variance)+'</td><td>Closed</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No daily closings recorded yet.</div>';
+ }
+}
+async function gpCloseCashDay(){
+ const date=document.getElementById('gpCloseDate').value;if(!date){alert('Select a business date.');return}
+ if(cloudUser&&!['owner','admin','manager'].includes(cloudRole)){alert('Only an owner, admin or manager can close the day.');return}
+ const existingLocal=(db.cashClosings||[]).find(x=>x.business_date===date);if(existingLocal){alert('This date is already closed.');return}
+ const data=gpCashClosingData(date),counted=Math.round((Number(document.getElementById('gpCashCounted').value)||0)*100)/100;
+ const note=document.getElementById('gpCloseNote').value.trim();if(note.length>1000){alert('Closing note is too long.');return}
+ if(!confirm('Close '+date+'? This creates a locked daily record. The cash difference is '+money(counted-data.cashExpected)+'.'))return;
+ const row={id:'close-'+date,business_date:date,tender_totals:data.tender,payment_count:data.rows.length,total_collected:data.total,cash_expected:data.cashExpected,cash_counted:counted,cash_variance:Math.round((counted-data.cashExpected)*100)/100,note};
+ if(cloudClient&&cloudUser&&cloudOrgId){
+  const {error}=await cloudClient.from('cash_closings').insert({...row,org_id:cloudOrgId,closed_by:cloudUser.id});
+  if(error){alert('Daily closing was not saved: '+error.message);return}
+ }else{
+  db.cashClosings=Array.isArray(db.cashClosings)?db.cashClosings:[];
+  db.cashClosings.push({...row,closed_at:new Date().toISOString(),closed_by:'Local user'});
+  if(!persistLocalOnly()){alert('Could not save the closing locally. Export a backup and try again.');return}
+ }
+ toast('Daily closing recorded / Fermeture enregistrée.');
+ await gpRenderCashClosing();
+}
+function gpPrintCashClosing(){
+ const date=document.getElementById('gpCloseDate')?.value||gpDateLocal(),data=gpCashClosingData(date),counted=Number(document.getElementById('gpCashCounted')?.value)||0;
+ const w=window.open('','_blank');if(!w){alert(t('popupBlocked'));return}
+ const rows=['Cash','Debit','Credit card','Interac','Cheque','Other'].map(k=>'<tr><td>'+k+'</td><td>'+money(data.tender[k])+'</td></tr>').join('');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Daily closing '+esc(date)+'</title><style>body{font:14px Arial;padding:30px;color:#222}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.right{text-align:right}</style></head><body><h1>Daily cash closing / Fermeture de caisse</h1><p>'+esc(date)+'</p><table>'+rows+'<tr><th>Total collected</th><th>'+money(data.total)+'</th></tr><tr><td>Expected cash</td><td>'+money(data.cashExpected)+'</td></tr><tr><td>Cash counted</td><td>'+money(counted)+'</td></tr><tr><th>Difference</th><th>'+money(counted-data.cashExpected)+'</th></tr></table><p>'+esc(document.getElementById('gpCloseNote')?.value||'')+'</p><script>window.print()<\/script></body></html>');w.document.close();
 }
 function gpPaymentEntries(){
  const rows=[];
