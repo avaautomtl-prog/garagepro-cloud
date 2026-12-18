@@ -608,11 +608,11 @@ async function gpSaveRelational(snapshot){
   const order=['customers','vehicles','work_orders','work_order_items','invoices','appointments','expenses','inventory_items','stock_movements','employees','time_entries','purchase_orders','purchase_order_items','maintenance_reminders','service_history','booking_requests','inspections','suppliers','garage_settings'];
   const managerOnly=new Set(['expenses','invoices','inventory_items','stock_movements','employees','purchase_orders','purchase_order_items','suppliers','garage_settings']);
   const canDelete=['owner','admin','manager'].includes(cloudRole);
-  for(const table of order){if(managerOnly.has(table)&&!canDelete)continue;await gpWriteTable(table,rows[table]||[],canDelete);if(table==='work_orders')await gpMigrateLegacyPayments(snapshot,rows.work_orders||[]);}
+  for(const table of order){if(table==='time_entries'&&cloudRole==='technician')continue;if(managerOnly.has(table)&&!canDelete)continue;await gpWriteTable(table,rows[table]||[],canDelete);if(table==='work_orders'&&['owner','admin','manager','service_advisor'].includes(cloudRole))await gpMigrateLegacyPayments(snapshot,rows.work_orders||[]);}
 }
 async function gpLoadRelational(){
   const tables=['work_orders','expenses','appointments','inventory_items','employees','stock_movements','time_entries','purchase_orders','maintenance_reminders','service_history','booking_requests','inspections'];
-  const results=await Promise.all(tables.map(table=>cloudClient.from(table).select('record').eq('org_id',cloudOrgId)));
+  const results=await Promise.all(tables.map(table=>cloudClient.from(table).select(table==='time_entries'?'*':'record').eq('org_id',cloudOrgId)));
   const [settingsResult,paymentResult]=await Promise.all([
     cloudClient.from('garage_settings').select('settings').eq('org_id',cloudOrgId).eq('id','main').maybeSingle(),
     cloudClient.from('payment_entries').select('*').eq('org_id',cloudOrgId).order('created_at',{ascending:true})
@@ -622,7 +622,7 @@ async function gpLoadRelational(){
   for(let i=0;i<results.length;i++)if(results[i].error)throw results[i].error;
   const loaded={orders:[],expenses:[],appointments:[],inventory:[],employees:[],stockMoves:[],timeEntries:[],purchaseOrders:[],maintenanceReminders:[],serviceHistory:[],bookingRequests:[],inspections:[],settings:{gst:5,qst:9.975}};
   const keys=['orders','expenses','appointments','inventory','employees','stockMoves','timeEntries','purchaseOrders','maintenanceReminders','serviceHistory','bookingRequests','inspections'];
-  keys.forEach((key,i)=>{loaded[key]=(results[i].data||[]).map(r=>r.record||{});});
+  keys.forEach((key,i)=>{loaded[key]=(results[i].data||[]).map(r=>key==='timeEntries'?({...((r.record)||{}),id:r.id,employeeId:r.employee_id||r.record?.employeeId,in:r.clock_in||r.record?.in||null,out:r.clock_out||r.record?.out||null,note:r.note??r.record?.note??'',userId:r.user_id||r.record?.userId||null}):(r.record||{}));});
   const ledgerByOrder=new Map();
   (paymentResult.data||[]).forEach(row=>{
     const item={id:row.id,date:row.created_at,method:row.method||(row.entry_type==='reversal'?'Reversal / Annulation':'Payment'),note:row.note||row.reference||'',amount:Number(row.amount)||0,opening:row.entry_type==='opening_balance',reversalOf:row.reversal_of||undefined,recordedBy:row.recorded_by};
