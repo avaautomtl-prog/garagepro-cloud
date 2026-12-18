@@ -929,7 +929,7 @@ function printOrder(mode='work'){
  if(!saveOrder()||!editingId)return;
  const o=db.orders.find(x=>x.id===editingId);if(!o){alert(t('saveBeforePrint'));return}
  const w=window.open('','_blank');if(!w){alert(t('popupBlocked'));return}
- const tt=totals(o.items||[]),isInvoice=mode==='invoice',garage=db.settings||{},paid=Math.max(0,Number(o.paid)||0),balance=Math.max(0,tt.total-paid);
+ const tt=totals(o.items||[]),isInvoice=mode==='invoice',garage=db.settings||{},paid=gpOrderPaid(o),balance=gpOrderBalance(o);
  const dateLabel=lang==='fr'?'Date':'Date',docTitle=isInvoice?(lang==='fr'?'FACTURE':'INVOICE'):(lang==='fr'?'BON DE TRAVAIL':'WORK ORDER');
  const lineRows=(o.items||[]).map(x=>'<tr><td>'+esc(x.desc)+'</td><td>'+esc(x.type)+'</td><td class="num">'+esc(x.qty)+'</td><td class="num">'+money(x.price)+'</td><td class="num">'+money((Number(x.qty)||0)*(Number(x.price)||0))+'</td></tr>').join('');
  const detail=(label,value)=>'<div class="detail"><span>'+label+'</span><b>'+esc(value||'—')+'</b></div>';
