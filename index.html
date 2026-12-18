@@ -193,7 +193,7 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
       <div class="field"><label data-i18n="amountPaid">Amount paid ($)</label><input id="f-paid" type="number" step=".01" min="0" value="0"></div>
       <div class="field"><label data-i18n="balanceDue">Balance due</label><input id="f-balance" readonly></div>
     </div>
-    <div class="toolbar no-print"><button class="primary" onclick="saveOrder()" data-i18n="saveOrder">Save work order</button><button class="secondary" onclick="printOrder('work')" data-i18n="printWorkOrder">Print work order</button><button class="soft" onclick="printOrder('invoice')" data-i18n="printInvoice">Print invoice</button><button class="secondary" onclick="duplicateCurrent()" data-i18n="duplicate">Duplicate</button><button class="secondary" onclick="showPage('orders')" data-i18n="cancel">Cancel</button><button class="danger" id="deleteBtn" onclick="deleteCurrent()" data-i18n="delete">Delete</button></div>
+    <div class="toolbar no-print"><button class="primary" onclick="saveOrder()" data-i18n="saveOrder">Save work order</button><button class="secondary" onclick="gpSendEstimateApproval()">Send estimate for approval</button><span id="estimateApprovalStatus" class="note"></span><button class="secondary" onclick="printOrder('work')" data-i18n="printWorkOrder">Print work order</button><button class="soft" onclick="printOrder('invoice')" data-i18n="printInvoice">Print invoice</button><button class="secondary" onclick="duplicateCurrent()" data-i18n="duplicate">Duplicate</button><button class="secondary" onclick="showPage('orders')" data-i18n="cancel">Cancel</button><button class="danger" id="deleteBtn" onclick="deleteCurrent()" data-i18n="delete">Delete</button></div>
     <small class="note" data-i18n="taxDisclaimer">Tax settings are configurable. Confirm applicable tax treatment and rates with Revenu Québec or your accountant.</small>
   </div>
 </section>
@@ -631,7 +631,7 @@ function newOrder(){editingId=null;draftItems=[{desc:'',type:'Labour',qty:1,pric
 const fields=['number','date','status','customer','phone','email','year','make','model','plate','vin','km','promised','tech','fuel','concern','diagnosis','work','notes','authorized','authdate','invoice','payment','paid'];
 function getForm(){let o={};fields.forEach(k=>o[k]=document.getElementById('f-'+k).value);o.items=draftItems.map(x=>({...x,qty:Number(x.qty)||0,price:Number(x.price)||0}));Object.assign(o,totals(o.items));o.paid=Number(o.paid)||0;o.balance=Math.max(0,o.total-o.paid);return o}
 function setForm(o){fields.forEach(k=>document.getElementById('f-'+k).value=o[k]??(k==='paid'?0:''));draftItems=(o.items||[]).map(x=>({...x}));if(!draftItems.length)draftItems=[{desc:'',type:'Labour',qty:1,price:0}];renderItems();document.getElementById('formTitle').textContent=(lang==='en'?'Edit work order ':'Modifier le bon ')+o.number;document.getElementById('formStatus').textContent=(o.status||'OPEN').toUpperCase();document.getElementById('deleteBtn').classList.remove('hidden');updateBalance()}
-function editOrder(id){let o=db.orders.find(x=>x.id===id);if(!o)return;editingId=id;setForm(o);showPage('new')}
+function editOrder(id){let o=db.orders.find(x=>x.id===id);if(!o)return;editingId=id;setForm(o);showPage('new');gpRefreshEstimateStatus(o)}
 function addItem(){draftItems.push({desc:'',type:'Parts',qty:1,price:0});renderItems()}
 function renderItems(){let body=document.getElementById('lineItems');body.innerHTML=draftItems.map((x,i)=>`<tr><td><input value="${esc(x.desc)}" placeholder="${lang==='en'?'Description':'Description'}" oninput="draftItems[${i}].desc=this.value"></td><td><select onchange="draftItems[${i}].type=this.value"><option ${x.type==='Labour'?'selected':''}>Labour</option><option ${x.type==='Parts'?'selected':''}>Parts</option><option ${x.type==='Other'?'selected':''}>Other</option></select></td><td><input aria-label="Quantity" type="number" min="0" step=".1" value="${Number(x.qty)||0}" oninput="draftItems[${i}].qty=this.value;calcView()"></td><td><input aria-label="Unit price" type="number" min="0" step=".01" value="${Number(x.price)||0}" oninput="draftItems[${i}].price=this.value;calcView()"></td><td id="line-${i}">${money((Number(x.qty)||0)*(Number(x.price)||0))}</td><td class="no-print"><button class="danger" aria-label="Remove line" onclick="draftItems.splice(${i},1);renderItems()">×</button></td></tr>`).join('');calcView()}
 function rates(){return {gst:(Number(db.settings.gst??5)||0)/100,qst:(Number(db.settings.qst??9.975)||0)/100}}
@@ -920,7 +920,34 @@ window.gpCopyPublicBookingLink=function(){
     navigator.clipboard.writeText(field.value).then(()=>toast('Customer booking link copied.')).catch(()=>{field.select();document.execCommand('copy');toast('Customer booking link copied.');});
   }else{field.select();document.execCommand('copy');toast('Customer booking link copied.');}
 };
-</script>
+async function gpSendEstimateApproval(){
+ if(!cloudClient||!cloudUser||!cloudOrgId){alert('Connect and sign in to GaragePro Cloud before sending an online estimate.');return}
+ if(!saveOrder()||!editingId)return;
+ const order=db.orders.find(x=>x.id===editingId);if(!order)return;
+ if(!String(order.email||'').trim()){alert('Add the customer email address to the work order first.');return}
+ if(!(order.items||[]).length){alert('Add estimate line items before sending.');return}
+ const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();
+ if(sessionError||!sessionData.session?.access_token){alert('Your cloud session expired. Sign in again.');return}
+ const cfg=cloudConfig(),tax=rates(),btn=[...document.querySelectorAll('button')].find(x=>x.getAttribute('onclick')==='gpSendEstimateApproval()');
+ if(btn){btn.disabled=true;btn.textContent='Creating secure link…'}
+ try{
+  const response=await fetch(cfg.url+'/functions/v1/estimate-approval',{method:'POST',headers:{'Content-Type':'application/json','apikey':cfg.key,'Authorization':'Bearer '+sessionData.session.access_token},body:JSON.stringify({action:'create',orgId:cloudOrgId,garageName:db.settings?.name||'GaragePro Cloud',gstRate:tax.gst,qstRate:tax.qst,order})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||'Could not create approval link.');
+  order.estimateApproval={id:result.id,status:'pending',createdAt:new Date().toISOString(),expiresAt:result.expiresAt};if(!persist())return;
+  const label=document.getElementById('estimateApprovalStatus');if(label)label.textContent='Approval link created • expires '+new Date(result.expiresAt).toLocaleDateString();
+  try{await navigator.clipboard.writeText(result.url);alert('Secure approval link copied. Send it to '+order.email+'.')}catch{prompt('Copy this secure approval link and send it to '+order.email+':',result.url)}
+ }catch(e){alert(e.message||'Could not create approval link.')}
+ finally{if(btn){btn.disabled=false;btn.textContent='Send estimate for approval'}}
+}
+async function gpRefreshEstimateStatus(order){
+ const label=document.getElementById('estimateApprovalStatus');if(!label)return;if(!order?.estimateApproval?.id){label.textContent='';return}
+ label.textContent='Checking customer response…';
+ try{const {data:sd}=await cloudClient.auth.getSession();if(!sd.session?.access_token){label.textContent='Approval sent • sign in to refresh status';return}
+  const cfg=cloudConfig(),res=await fetch(cfg.url+'/functions/v1/estimate-approval',{method:'POST',headers:{'Content-Type':'application/json','apikey':cfg.key,'Authorization':'Bearer '+sd.session.access_token},body:JSON.stringify({action:'status',orgId:cloudOrgId,approvalId:order.estimateApproval.id})});
+  const d=await res.json();if(!res.ok)throw new Error(d.error||'Status unavailable');order.estimateApproval.status=d.status;order.estimateApproval.decisionAt=d.decision_at;order.estimateApproval.customerNote=d.customer_note;
+  label.textContent='Customer estimate: '+d.status+(d.decision_at?' • '+new Date(d.decision_at).toLocaleString():'')+(d.customer_note?' • Note: '+d.customer_note:'');persistLocalOnly();
+ }catch(e){label.textContent='Approval status unavailable: '+e.message}
+}</script>
 
 </body>
 </html>
