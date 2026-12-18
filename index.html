@@ -500,12 +500,15 @@ function gpBuildRows(snapshot){
   [...arr('inventory'),...arr('purchaseOrders')].forEach(x=>{const name=String(x.supplier||x.supplierName||'').trim();if(name){const id=gpKey('supplier',name);suppliersMap.set(id,{org_id:cloudOrgId,id,name,contact_name:null,phone:null,email:null,address:null,record:{name},updated_by:cloudUser.id});}});
   return {customers:[...customers.values()],vehicles:[...vehicles.values()],work_orders:workOrders,work_order_items:workOrderItems,invoices,appointments,expenses,inventory_items:inventory,stock_movements:stockMoves,employees,time_entries:timeEntries,purchase_orders:purchaseOrders,purchase_order_items:purchaseOrderItems,maintenance_reminders:reminders,service_history:history,booking_requests:bookings,inspections,suppliers:[...suppliersMap.values()],garage_settings:[{org_id:cloudOrgId,id:'main',settings:snapshot.settings||{gst:5,qst:9.975},updated_at:new Date().toISOString(),updated_by:cloudUser.id}]};
 }
-async function gpWriteTable(table,rows){
+async function gpWriteTable(table,rows,allowDelete=true){
   const existing=await cloudClient.from(table).select('id').eq('org_id',cloudOrgId);
   if(existing.error)throw existing.error;
   const ids=rows.map(r=>String(r.id));
-  const stale=(existing.data||[]).map(r=>String(r.id)).filter(id=>!ids.includes(id));
+  // Staff roles can upsert permitted records, but only managers can delete.
+  // Never interpret a partial/local snapshot as permission to delete cloud rows.
   if(rows.length){const saved=await cloudClient.from(table).upsert(rows,{onConflict:'org_id,id'});if(saved.error)throw saved.error;}
+  if(!allowDelete)return;
+  const stale=(existing.data||[]).map(r=>String(r.id)).filter(id=>!ids.includes(id));
   if(stale.length){const removed=await cloudClient.from(table).delete().eq('org_id',cloudOrgId).in('id',stale);if(removed.error)throw removed.error;}
   if(!rows.length&&(existing.data||[]).length){const removed=await cloudClient.from(table).delete().eq('org_id',cloudOrgId);if(removed.error)throw removed.error;}
 }
@@ -513,7 +516,8 @@ async function gpSaveRelational(snapshot){
   const rows=gpBuildRows(snapshot);
   const order=['customers','vehicles','work_orders','work_order_items','invoices','appointments','expenses','inventory_items','stock_movements','employees','time_entries','purchase_orders','purchase_order_items','maintenance_reminders','service_history','booking_requests','inspections','suppliers','garage_settings'];
   const managerOnly=new Set(['expenses','invoices','inventory_items','stock_movements','employees','purchase_orders','purchase_order_items','suppliers','garage_settings']);
-  for(const table of order){if(managerOnly.has(table)&&!['owner','admin','manager'].includes(cloudRole))continue;await gpWriteTable(table,rows[table]||[]);}
+  const canDelete=['owner','admin','manager'].includes(cloudRole);
+  for(const table of order){if(managerOnly.has(table)&&!canDelete)continue;await gpWriteTable(table,rows[table]||[],canDelete);}
 }
 async function gpLoadRelational(){
   const tables=['work_orders','expenses','appointments','inventory_items','employees','stock_movements','time_entries','purchase_orders','maintenance_reminders','service_history','booking_requests','inspections'];
