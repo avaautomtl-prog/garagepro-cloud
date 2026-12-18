@@ -672,7 +672,7 @@ function gpPaymentEntries(){
  (db.orders||[]).forEach(o=>{
   (Array.isArray(o.payments)?o.payments:[]).forEach(p=>{
    const amount=Number(p.amount)||0,date=p.date||o.updated||o.created;
-   if(amount>0&&date&&!p.opening)rows.push({order:o,payment:p,amount,date:new Date(date)});
+   if(amount!==0&&date&&!p.opening)rows.push({order:o,payment:p,amount,date:new Date(date)});
   });
  });
  return rows.filter(x=>Number.isFinite(x.date.getTime()));
@@ -755,7 +755,32 @@ function updateCustomerOptions(){document.getElementById('customerOptions').inne
 function gpRenderPaymentHistory(order){
  const el=document.getElementById('paymentHistory');if(!el)return;const rows=Array.isArray(order?.payments)?order.payments:[];
  if(!rows.length){el.textContent=lang==='fr'?'Aucun paiement enregistré.':'No payments recorded.';return}
- el.innerHTML='<div class="tablewrap"><table><thead><tr><th>Date</th><th>'+(lang==='fr'?'Mode':'Method')+'</th><th>'+(lang==='fr'?'Référence / Note':'Reference / Note')+'</th><th class="num">'+(lang==='fr'?'Montant':'Amount')+'</th><th></th></tr></thead><tbody>'+rows.map((p,i)=>'<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.method||'')+'</td><td>'+esc(p.note||'')+'</td><td class="num">'+money(p.amount)+'</td><td><button class="secondary" onclick="gpPrintPaymentReceipt(\\''+order.id+'\\','+i+')">'+(lang==='fr'?'Reçu':'Receipt')+'</button></td></tr>').join('')+'</tbody></table></div>';
+ const reversed=new Set(rows.filter(p=>p.reversalOf).map(p=>p.reversalOf));
+ el.innerHTML='<div class="tablewrap"><table><thead><tr><th>Date</th><th>'+(lang==='fr'?'Mode':'Method')+'</th><th>'+(lang==='fr'?'Référence / Note':'Reference / Note')+'</th><th class="num">'+(lang==='fr'?'Montant':'Amount')+'</th><th>'+(lang==='fr'?'Actions':'Actions')+'</th></tr></thead><tbody>'+rows.map((p,i)=>{
+  const isReversal=!!p.reversalOf,wasReversed=reversed.has(p.id),amount=Number(p.amount)||0;
+  const action=isReversal?'<span class="gp-mini">Reversal / Annulation</span>':(p.opening?'<span class="gp-mini">Opening balance</span>':(wasReversed?'<span class="gp-mini">Reversed / Annulé</span>':'<button class="danger" onclick="gpReversePayment(\''+order.id+'\','+i+')">'+(lang==='fr'?'Annuler':'Reverse')+'</button>'));
+  return '<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.method||'')+'</td><td>'+esc(p.note||'')+'</td><td class="num">'+(amount<0?'-':'')+money(Math.abs(amount))+'</td><td><button class="secondary" onclick="gpPrintPaymentReceipt(\''+order.id+'\','+i+')">'+(lang==='fr'?'Reçu':'Receipt')+'</button> '+action+'</td></tr>';
+ }).join('')+'</tbody></table></div>';
+}
+function gpReversePayment(orderId,index){
+ const o=db.orders.find(x=>x.id===orderId),p=o?.payments?.[index];if(!o||!p)return;
+ if(p.opening||p.reversalOf||Number(p.amount)<=0){alert(lang==='fr'?'Cette entrée ne peut pas être annulée.':'This ledger entry cannot be reversed.');return}
+ if(cloudUser&&!['owner','admin','manager'].includes(cloudRole)){alert(lang==='fr'?'Seuls les propriétaires, administrateurs ou gestionnaires peuvent annuler un paiement.':'Only owners, admins or managers can reverse a payment.');return}
+ if((o.payments||[]).some(x=>x.reversalOf===p.id)){alert(lang==='fr'?'Ce paiement est déjà annulé.':'This payment has already been reversed.');return}
+ const reason=prompt(lang==='fr'?'Motif obligatoire de l’annulation :':'Required reason for reversal:','');
+ if(reason===null)return;
+ if(!reason.trim()){alert(lang==='fr'?'Un motif est obligatoire.':'A reason is required.');return}
+ if(!confirm((lang==='fr'?'Confirmer l’annulation de ':'Confirm reversal of ')+money(p.amount)+'?\n'+(lang==='fr'?'Le paiement original restera dans l’historique.':'The original payment will remain in the ledger.')))return;
+ const before=JSON.stringify(o),now=new Date().toISOString();
+ o.payments=Array.isArray(o.payments)?o.payments.slice():[];
+ o.payments.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),date:now,method:'Reversal / Annulation',note:reason.trim().slice(0,180),amount:-Math.abs(Number(p.amount)),reversalOf:p.id,reversedBy:cloudUser?.email||'Local user',createdAt:now});
+ const net=Math.round(o.payments.reduce((n,x)=>n+(Number(x.amount)||0),0)*100)/100;
+ o.paid=Math.max(0,net);o.balance=Math.max(0,Math.round(((Number(o.total)||0)-o.paid)*100)/100);o.payment=o.paid<=0?'Unpaid':(o.balance<=0?'Paid':'Partially paid');o.updated=now;
+ if(!persist()){Object.assign(o,JSON.parse(before));return}
+ const paidField=document.getElementById('f-paid'),statusField=document.getElementById('f-payment');
+ if(editingId===orderId){if(paidField)paidField.value=o.paid;if(statusField)statusField.value=o.payment;updateBalance();gpRenderPaymentHistory(o)}
+ renderDashboard();if(typeof renderReceivables==='function')renderReceivables();
+ toast(lang==='fr'?'Annulation enregistrée dans l’historique.':'Reversal recorded in the audit history.');
 }
 function gpRecordPayment(){
  if(!editingId){alert(lang==='fr'?'Enregistrez le bon de travail avant le paiement.':'Save the work order before recording a payment.');return}
