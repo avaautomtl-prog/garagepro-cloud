@@ -494,7 +494,7 @@ async function cloudConnect(){
   const email=document.getElementById('cloud-email').value.trim(),password=document.getElementById('cloud-password').value;
   if(!email||!password){cloudStatus('Cloud configured — sign in to sync','wait');return}
   const action=document.getElementById('cloud-action').value;
-  const result=action==='signup'?await cloudClient.auth.signUp({email,password}):await cloudClient.auth.signInWithPassword({email,password});
+  const result=action==='signup'?await cloudClient.auth.signUp({email,password,options:{emailRedirectTo:'https://garagepro-cloud.vercel.app/index.html'}}):await cloudClient.auth.signInWithPassword({email,password});
   if(result.error){cloudStatus('Connection error','cancel');alert(result.error.message);return}
   cloudUser=result.data.user;
   if(action==='signup'&&!result.data.session){cloudStatus('Check your email to confirm signup','wait');return}
