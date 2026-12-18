@@ -440,7 +440,7 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
   <div class="panel"><h2>Team access • Accès de l’équipe</h2>
     <p><strong>Step 2:</strong> each employee creates their own GaragePro Cloud account using their work email. <strong>Step 3:</strong> the owner/admin adds that already-registered email below and selects the appropriate role. Never share passwords. This version adds existing accounts; email invitations are not yet enabled.</p>
     <div class="formgrid"><div class="field"><label>Registered employee email</label><input id="team-email" type="email" placeholder="employee@example.com"></div><div class="field"><label>Role</label><select id="team-role"><option value="technician">Technician</option><option value="service_advisor">Service advisor</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div></div>
-    <div class="toolbar"><button class="primary" onclick="addTeamMember()">Add team member</button><button class="secondary" onclick="loadTeam()">Refresh team</button></div><div id="team-list" class="empty">Sign in to manage your team.</div>
+    <div class="toolbar"><button class="primary" onclick="inviteTeamMember()">Send email invitation</button><button class="secondary" onclick="addTeamMember()">Add existing account</button><button class="secondary" onclick="loadTeam()">Refresh team</button></div><div id="team-invite-status" class="note" role="status" aria-live="polite"></div><div id="team-list" class="empty">Sign in to manage your team.</div>
     <small class="note">Roles: Admin manages the garage and team; Manager manages daily operations and staff; Service advisor handles customers, work orders and appointments; Technician accesses assigned operational work. Database row-level security protects garage records. The owner role is reserved for the account that created the garage.</small>
   </div>
   <div class="panel"><h2>☁ Cloud sync • Multi-device access</h2>
@@ -739,6 +739,33 @@ window.gpLinkEmployeeAccount=async eid=>{
  if(error){alert('Could not save the secure employee-account link. Confirm that this employee profile is synced to the cloud and that this login is not already linked to another employee.\\n\\n'+error.message);return}
  emp.authUserId=member.user_id;emp.accountEmail=member.email;emp.accountLinkedAt=new Date().toISOString();save();gpRenderEmployees();toast('Employee account linked securely in the cloud.');
 };
+async function inviteTeamMember(){
+  if(!cloudClient||!cloudOrgId||!cloudUser){alert('Sign in to your garage first.');return}
+  if(!['owner','admin'].includes(cloudRole)){alert('Only the garage owner or an admin can invite employees.');return}
+  const email=document.getElementById('team-email').value.trim().toLowerCase();
+  const role=document.getElementById('team-role').value;
+  const status=document.getElementById('team-invite-status');
+  if(!email){alert('Enter the employee email address.');return}
+  const button=document.querySelector("button[onclick='inviteTeamMember()']");
+  if(button)button.disabled=true;
+  if(status)status.textContent='Sending secure invitation…';
+  try{
+    const {data,error}=await cloudClient.functions.invoke('invite-garage-member',{body:{orgId:cloudOrgId,email,role}});
+    if(error){
+      let detail=error.message||'Invitation failed.';
+      try{const body=error.context&&await error.context.json();if(body?.error)detail=body.error}catch(_){}
+      throw new Error(detail);
+    }
+    if(data?.error)throw new Error(data.error);
+    document.getElementById('team-email').value='';
+    if(status)status.textContent=data?.message||'Invitation sent. Ask the employee to check their inbox.';
+    await loadTeam();
+    toast('Employee invitation sent.');
+  }catch(e){
+    if(status)status.textContent=e.message||'Could not send invitation.';
+    else alert(e.message||'Could not send invitation.');
+  }finally{if(button)button.disabled=false}
+}
 async function addTeamMember(){
   if(!cloudClient||!cloudOrgId){alert('Sign in to your garage first.');return}
   if(!['owner','admin'].includes(cloudRole)){alert('Only the garage owner or an admin can add team members.');return}
