@@ -92,11 +92,11 @@ h2{font-size:27px;line-height:1.2;margin:0 0 8px;letter-spacing:-.6px}.intro{col
     const signup=mode==='signup',reset=mode==='reset'||mode==='invite';
     $('signinTab').classList.toggle('active',!signup);$('signupTab').classList.toggle('active',signup);
     $('signinTab').setAttribute('aria-selected',String(!signup));$('signupTab').setAttribute('aria-selected',String(signup));
-    $('formTitle').textContent=mode==='invite'?t('Activate your invitation','Activez votre invitation'):(reset?t('Choose a new password','Choisissez un nouveau mot de passe'):(signup?t('Create your account','Créez votre compte'):t('Welcome back','Bienvenue'));
-    $('formIntro').textContent=mode==='invite'?t('Create a password to activate your GaragePro team account.','Créez un mot de passe pour activer votre compte GaragePro.'):(reset?t('Enter and confirm your new password.','Saisissez et confirmez votre nouveau mot de passe.'):(signup?t('Register your personal login. Your garage owner can then add you to the team.','Créez votre identifiant personnel. Le propriétaire pourra ensuite vous ajouter à son équipe.'):t('Sign in to continue to your garage workspace.','Connectez-vous pour accéder à votre espace de travail.'));
+    $('formTitle').textContent=mode==='invite'?t('Activate your invitation','Activez votre invitation'):(reset?t('Choose a new password','Choisissez un nouveau mot de passe'):(signup?t('Create your account','Créez votre compte'):t('Welcome back','Bienvenue')));
+    $('formIntro').textContent=mode==='invite'?t('Create a password to activate your GaragePro team account.','Créez un mot de passe pour activer votre compte GaragePro.'):(reset?t('Enter and confirm your new password.','Saisissez et confirmez votre nouveau mot de passe.'):(signup?t('Register your personal login. Your garage owner can then add you to the team.','Créez votre identifiant personnel. Le propriétaire pourra ensuite vous ajouter à son équipe.'):t('Sign in to continue to your garage workspace.','Connectez-vous pour accéder à votre espace de travail.')));
     $('confirmField').hidden=!(signup||reset);$('forgotRow').hidden=signup||reset;
     $('password').autocomplete=signup?'new-password':'current-password';
-    $('submitBtn').textContent=mode==='invite'?t('Activate account','Activer le compte'):(reset?t('Save new password','Enregistrer le nouveau mot de passe'):(signup?t('Create account','Créer le compte'):t('Sign in securely','Se connecter'));
+    $('submitBtn').textContent=mode==='invite'?t('Activate account','Activer le compte'):(reset?t('Save new password','Enregistrer le nouveau mot de passe'):(signup?t('Create account','Créer le compte'):t('Sign in securely','Se connecter')));
     clearMessage();
   }
   $('signinTab').addEventListener('click',()=>{mode='signin';updateMode()});
@@ -119,10 +119,15 @@ h2{font-size:27px;line-height:1.2;margin:0 0 8px;letter-spacing:-.6px}.intro{col
     const email=$('email').value.trim().toLowerCase(),password=$('password').value;
     if(!email||!$('email').checkValidity()){message(t('Enter a valid email address.','Saisissez une adresse courriel valide.'),'error');return}
     if(password.length<8){message(t('Use a password with at least 8 characters.','Utilisez un mot de passe d’au moins 8 caractères.'),'error');return}
-    if((mode==='signup'||mode==='reset')&&password!==$('confirmPassword').value){message(t('The passwords do not match.','Les mots de passe ne correspondent pas.'),'error');return}
+    if((mode==='signup'||mode==='reset'||mode==='invite')&&password!==$('confirmPassword').value){message(t('The passwords do not match.','Les mots de passe ne correspondent pas.'),'error');return}
     const btn=$('submitBtn');btn.disabled=true;btn.textContent=t('Please wait…','Veuillez patienter…');
     try{
-      if(mode==='reset'||mode==='invite'){\n        const {error}=await client.auth.updateUser({password});\n        if(error)throw error;\n        if(mode==='invite'){message(t('Your account is active. Opening your garage…','Votre compte est activé. Ouverture de votre garage…'),'success');location.replace('index.html')}\n        else{message(t('Password updated. You can now sign in.','Mot de passe modifié. Vous pouvez maintenant vous connecter.'),'success');mode='signin';$('password').value='';$('confirmPassword').value='';updateMode()}\n      }else if(mode==='signup'){
+      if(mode==='reset'||mode==='invite'){
+        const {error}=await client.auth.updateUser({password});
+        if(error)throw error;
+        if(mode==='invite'){message(t('Your account is active. Opening your garage…','Votre compte est activé. Ouverture de votre garage…'),'success');location.replace('index.html')}
+        else{message(t('Password updated. You can now sign in.','Mot de passe modifié. Vous pouvez maintenant vous connecter.'),'success');mode='signin';$('password').value='';$('confirmPassword').value='';updateMode()}
+      }else if(mode==='signup'){
         const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:new URL('index.html',location.href).href}});
         if(error)throw error;
         if(data.session){message(t('Account created. Opening your garage…','Compte créé. Ouverture de votre garage…'),'success');location.replace('index.html')}
@@ -135,9 +140,10 @@ h2{font-size:27px;line-height:1.2;margin:0 0 8px;letter-spacing:-.6px}.intro{col
         location.replace('index.html');
       }
     }catch(e){message(e.message||t('Authentication failed. Please try again.','Échec de l’authentification. Veuillez réessayer.'),'error')}
-    finally{btn.disabled=false;btn.textContent=mode==='invite'?t('Activate account','Activer le compte'):(mode==='reset'?t('Save new password','Enregistrer le nouveau mot de passe'):(mode==='signup'?t('Create account','Créer le compte'):t('Sign in securely','Se connecter'))}
+    finally{btn.disabled=false;btn.textContent=mode==='invite'?t('Activate account','Activer le compte'):(mode==='reset'?t('Save new password','Enregistrer le nouveau mot de passe'):(mode==='signup'?t('Create account','Créer le compte'):t('Sign in securely','Se connecter')))}
   });
-  client.auth.onAuthStateChange((event, session)=>{if(event==='PASSWORD_RECOVERY'){mode='reset';updateMode();$('email').value=session?.user?.email||'';$('email').readOnly=true;}else if(session&&location.hash.includes('type=invite')){mode='invite';updateMode();$('email').value=session.user?.email||'';$('email').readOnly=true;}else if(event==='SIGNED_IN'&&session&&!location.hash.includes('type=recovery')){location.replace('index.html')}});\n  client.auth.getSession().then(({data})=>{if(data.session&&location.hash.includes('type=recovery')){mode='reset';updateMode();$('email').value=data.session.user?.email||'';$('email').readOnly=true}else if(data.session&&location.hash.includes('type=invite')){mode='invite';updateMode();$('email').value=data.session.user?.email||'';$('email').readOnly=true}else if(data.session&&!location.hash.includes('type=recovery'))location.replace('index.html')});
+  client.auth.onAuthStateChange((event, session)=>{if(event==='PASSWORD_RECOVERY'){mode='reset';updateMode();$('email').value=session?.user?.email||'';$('email').readOnly=true;}else if(session&&location.hash.includes('type=invite')){mode='invite';updateMode();$('email').value=session.user?.email||'';$('email').readOnly=true;}else if(event==='SIGNED_IN'&&session&&!location.hash.includes('type=recovery')){location.replace('index.html')}});
+  client.auth.getSession().then(({data})=>{if(data.session&&location.hash.includes('type=recovery')){mode='reset';updateMode();$('email').value=data.session.user?.email||'';$('email').readOnly=true}else if(data.session&&location.hash.includes('type=invite')){mode='invite';updateMode();$('email').value=data.session.user?.email||'';$('email').readOnly=true}else if(data.session&&!location.hash.includes('type=recovery'))location.replace('index.html')});
   translate();
 })();
 </script>
