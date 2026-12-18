@@ -687,6 +687,7 @@ async function cloudSave(){
 }
 async function loadTeam(){
   const el=document.getElementById('team-list');if(!el)return;
+  gpApplyRoleAccess();
   if(!cloudClient||!cloudUser||!cloudOrgId){el.textContent='Sign in to manage your team.';return}
   if(!['owner','admin','manager'].includes(cloudRole)){el.textContent='Manager access required to view team accounts.';return}
   const {data,error}=await cloudClient.rpc('list_garage_members_detailed',{p_org_id:cloudOrgId});
@@ -714,7 +715,7 @@ async function addTeamMember(){
 }
 async function cloudLogout(){
   if(cloudClient&&cloudUser){await cloudSave();await cloudClient.auth.signOut()}
-  cloudUser=null;cloudOrgId=null;cloudRole=null;cloudStatus('Signed out • local mode','');
+  cloudUser=null;cloudOrgId=null;cloudRole=null;cloudStatus('Signed out • local mode','');document.querySelectorAll('.navbtn[data-page]').forEach(b=>b.style.display='');
 }
 function saveCloudConfigOnly(){
   installCloudConfig();
@@ -745,7 +746,23 @@ let dirty=false;
 document.getElementById('page-new').addEventListener('input',()=>dirty=true);
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&!document.getElementById('page-new').classList.contains('hidden')){e.preventDefault();saveOrder()}});
-function showPage(p){if(p!=='new'&&dirty&&!document.getElementById('page-new').classList.contains('hidden')){if(!confirm(lang==='fr'?'Modifications non enregistrées. Quitter quand même ?':'You have unsaved changes. Leave without saving?'))return}dirty=false;document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='dashboard')renderDashboard();if(p==='receivables')renderReceivables();if(p==='closing')gpRenderCashClosing();if(p==='orders')renderOrders();if(p==='customers')renderCustomers();if(p==='schedule'){initSchedule();renderSchedule()}if(p==='expenses'){renderExpenses();updateOrderOptions()}if(p==='reports')renderReports();if(p==='inventory')gpRenderInventory();if(p==='employees'){gpRenderEmployees();gpRenderTime();gpRenderPaymentAccountability()}if(p==='advanced')gpRenderAdvanced();if(p==='maintenance')gpRenderMaintenance();if(p==='settings')loadSettings()}
+function gpRoleCanPage(p){
+ if(!cloudUser||!cloudRole)return true;
+ if(['owner','admin','manager'].includes(cloudRole))return true;
+ const access={
+  service_advisor:['dashboard','orders','new','receivables','customers','schedule','maintenance','booking','inspection'],
+  technician:['dashboard','orders','schedule','inspection']
+ };
+ return (access[cloudRole]||[]).includes(p);
+}
+function gpApplyRoleAccess(){
+ if(!cloudUser||!cloudRole)return;
+ document.querySelectorAll('.navbtn[data-page]').forEach(b=>{b.style.display=gpRoleCanPage(b.dataset.page)?'':'none'});
+ const tech=cloudRole==='technician';
+ document.querySelectorAll("#page-new [onclick*='gpSubmitPayment'],#page-new [onclick*='printOrder'],#page-new [onclick*='gpSendEstimateApproval'],#page-new [onclick*='gpRefreshCurrentEstimateStatus']").forEach(b=>b.style.display=tech?'none':'');
+ const modal=document.getElementById('gpPaymentModal');if(modal)modal.style.display=tech?'none':'';
+}
+function showPage(p){if(!gpRoleCanPage(p)){alert('Your garage account does not have permission to open this section.');return}if(p!=='new'&&dirty&&!document.getElementById('page-new').classList.contains('hidden')){if(!confirm(lang==='fr'?'Modifications non enregistrées. Quitter quand même ?':'You have unsaved changes. Leave without saving?'))return}dirty=false;document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='dashboard')renderDashboard();if(p==='receivables')renderReceivables();if(p==='closing')gpRenderCashClosing();if(p==='orders')renderOrders();if(p==='customers')renderCustomers();if(p==='schedule'){initSchedule();renderSchedule()}if(p==='expenses'){renderExpenses();updateOrderOptions()}if(p==='reports')renderReports();if(p==='inventory')gpRenderInventory();if(p==='employees'){gpRenderEmployees();gpRenderTime();gpRenderPaymentAccountability()}if(p==='advanced')gpRenderAdvanced();if(p==='maintenance')gpRenderMaintenance();if(p==='settings')loadSettings()}
 function nextNumber(){let max=db.orders.reduce((m,o)=>Math.max(m,parseInt((o.number||'').replace(/\D/g,''))||0),0);return 'AVA-'+String(max+1).padStart(5,'0')}
 function clearForm(){document.querySelectorAll('#page-new input,#page-new textarea').forEach(el=>{if(el.id!=='f-paid')el.value=''});document.querySelectorAll('#page-new select').forEach(el=>el.selectedIndex=0);document.getElementById('f-status').value='Open';document.getElementById('f-paid').value='0'}
 function newOrder(){editingId=null;draftItems=[{desc:'',type:'Labour',qty:1,price:0}];clearForm();document.getElementById('f-number').value=nextNumber();document.getElementById('f-date').value=new Date().toLocaleDateString('en-CA');document.getElementById('formTitle').textContent=lang==='en'?'New work order':'Nouveau bon de travail';document.getElementById('formStatus').textContent='DRAFT';document.getElementById('deleteBtn').classList.add('hidden');renderItems();updateCustomerOptions();showPage('new')}
