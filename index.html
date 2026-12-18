@@ -759,6 +759,7 @@ function gpOrderBalance(order){
  return Math.max(0,Math.round(((Number(order?.total)||0)-gpOrderPaid(order))*100)/100);
 }
 function gpDateLocal(value){
+ if(/^\d{4}-\d{2}-\d{2}$/.test(String(value||'')))return String(value);
  const d=value?new Date(value):new Date();
  return Number.isFinite(d.getTime())?new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10):'';
 }
