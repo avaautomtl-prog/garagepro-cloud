@@ -108,7 +108,7 @@ h2{font-size:27px;line-height:1.2;margin:0 0 8px;letter-spacing:-.6px}.intro{col
     if(!email){message(t('Enter your email address first.','Saisissez d’abord votre adresse courriel.'),'error');$('email').focus();return}
     $('forgotBtn').disabled=true;
     try{
-      const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:new URL('login.html',location.href).href});
+      const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'https://garagepro-cloud.vercel.app/login.html'});
       if(error)throw error;
       message(t('If this email belongs to an account, a password-reset link will be sent. Check your inbox.','Si cette adresse est associée à un compte, un lien de réinitialisation sera envoyé. Vérifiez votre boîte courriel.'),'success');
     }catch(e){message(e.message||t('Unable to send the reset email.','Impossible d’envoyer le courriel de réinitialisation.'),'error')}
@@ -128,7 +128,7 @@ h2{font-size:27px;line-height:1.2;margin:0 0 8px;letter-spacing:-.6px}.intro{col
         if(mode==='invite'){message(t('Your account is active. Opening your garage…','Votre compte est activé. Ouverture de votre garage…'),'success');location.replace('index.html')}
         else{message(t('Password updated. You can now sign in.','Mot de passe modifié. Vous pouvez maintenant vous connecter.'),'success');mode='signin';$('password').value='';$('confirmPassword').value='';updateMode()}
       }else if(mode==='signup'){
-        const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:new URL('index.html',location.href).href}});
+        const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:'https://garagepro-cloud.vercel.app/index.html'}});
         if(error)throw error;
         if(data.session){message(t('Account created. Opening your garage…','Compte créé. Ouverture de votre garage…'),'success');location.replace('index.html')}
         else message(t('Account created. Check your email to confirm your address, then return here to sign in.','Compte créé. Vérifiez votre courriel pour confirmer votre adresse, puis revenez ici pour vous connecter.'),'success');
