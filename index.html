@@ -185,6 +185,8 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
   <div class="toolbar"><input class="search" id="orderSearch" placeholder="Search order, customer, plate, VIN..." oninput="renderOrders()"><select id="statusFilter" style="max-width:220px" onchange="renderOrders()"><option value="" data-i18n="allStatuses">All statuses</option><option>Open</option><option>In progress</option><option>Waiting for parts</option><option>Completed</option><option>Picked up</option><option>Cancelled</option></select></div>
   <div class="toolbar"><button class="secondary" onclick="exportCSV()">Export work orders CSV</button><button class="secondary" onclick="exportData()">Download full JSON backup</button></div>
   <div class="panel"><div id="ordersTable"></div></div>
+  <div class="panel"><div class="row"><div><h2>Technician assignments / Affectations</h2><div class="sub">Assign existing work orders to linked employee accounts.</div></div></div><div id="gpAssignmentPanel"></div></div>
+  <div class="panel" id="gpSelfClockPanel"><h2>My time clock / Mon temps</h2><div class="sub" id="gpSelfClockIdentity">Sign in with your linked employee account.</div><div class="formgrid"><div class="field"><label>Work note / Job note</label><input id="gpSelfClockNote" placeholder="Repair, diagnostic, inspection..."></div></div><div class="toolbar"><button class="success" onclick="gpClockIn()">Clock in</button><button class="warning" onclick="gpClockOut()">Clock out</button></div><div id="gpSelfClockStatus"></div></div>
 </section>
 
 <section id="page-new" class="hidden">
@@ -875,7 +877,68 @@ function gpPrintCashClosing(){
  const date=document.getElementById('gpCloseDate')?.value||gpDateLocal(),data=gpCashClosingData(date),counted=Number(document.getElementById('gpCashCounted')?.value)||0;
  const w=window.open('','_blank');if(!w){alert(t('popupBlocked'));return}
  const rows=['Cash','Debit','Credit card','Interac','Cheque','Other'].map(k=>'<tr><td>'+k+'</td><td>'+money(data.tender[k])+'</td></tr>').join('');
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Daily closing '+esc(date)+'</title><style>body{font:14px Arial;padding:30px;color:#222}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.right{text-align:right}</style></head><body><h1>Daily cash closing / Fermeture de caisse</h1><p>'+esc(date)+'</p><table>'+rows+'<tr><th>Total collected</th><th>'+money(data.total)+'</th></tr><tr><td>Expected cash</td><td>'+money(data.cashExpected)+'</td></tr><tr><td>Cash counted</td><td>'+money(counted)+'</td></tr><tr><th>Difference</th><th>'+money(counted-data.cashExpected)+'</th></tr></table><p>'+esc(document.getElementById('gpCloseNote')?.value||'')+'</p><script>window.print()<\/script></body></html>');w.document.close();
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Daily closing '+esc(date)+'</title><style>body{font:14px Arial;padding:30px;color:#222}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.right{text-align:right}</style></head><body><h1>Daily cash closing / Fermeture de caisse</h1><p>'+esc(date)+'</p><table>'+rows+'<tr><th>Total collected</th><th>'+money(data.total)+'</th></tr><tr><td>Expected cash</td><td>'+money(data.cashExpected)+'</td></tr><tr><td>Cash counted</td><td>'+money(counted)+'</td></tr><tr><th>Difference</th><th>'+money(counted-data.cashExpected)+'</th></tr></table><p>'+esc(document.getElementById('gpCloseNote')?.value||'')+'</p><script>window.print()<\/script>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id);
+ const isManager=()=>['owner','admin','manager','service_advisor'].includes(window.cloudRole);
+ const isTech=()=>window.cloudRole==='technician';
+ const safe=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const localArr=k=>Array.isArray(window.db?.[k])?window.db[k]:(window.db[k]=[]);
+ window.gpRenderAssignments=async function(){
+  const host=el('gpAssignmentPanel');if(!host)return;
+  const clock=el('gpSelfClockPanel');if(clock)clock.style.display=isTech()?'':'none';
+  if(!window.cloudClient||!window.cloudOrgId||!window.cloudUser){host.innerHTML='<div class="empty">Sign in to cloud to manage work assignments.</div>';return}
+  const [a,l]=await Promise.all([
+   window.cloudClient.from('work_order_assignments').select('*').eq('org_id',window.cloudOrgId),
+   window.cloudClient.from('employee_user_links').select('employee_id,user_id').eq('org_id',window.cloudOrgId)
+  ]);
+  if(a.error||l.error){host.innerHTML='<div class="warnbox">Could not load assignments: '+safe(a.error?.message||l.error?.message)+'</div>';return}
+  const orders=localArr('orders'),employees=localArr('employees'),links=l.data||[],assignments=a.data||[];
+  if(isManager()){
+   const eligible=links.map(x=>({id:x.user_id,employeeId:x.employee_id,employee:employees.find(e=>String(e.id)===String(x.employee_id))}));
+   host.innerHTML='<div class="formgrid"><div class="field"><label>Work order</label><select id="gpAssignOrder">'+orders.map(o=>'<option value="'+safe(o.id||o.number)+'">'+safe(o.number||o.id)+' — '+safe(o.customer||'')+'</option>').join('')+'</select></div><div class="field"><label>Linked employee</label><select id="gpAssignEmployee">'+eligible.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.employee?.name||x.employee?.email||x.id)+'</option>').join('')+'</select></div></div><div class="toolbar"><button class="primary" id="gpAssignSave">Save assignment</button><button class="secondary" id="gpAssignRemove">Remove assignment</button></div><div id="gpAssignmentList"></div>';
+   const save=el('gpAssignSave'),remove=el('gpAssignRemove');
+   if(!eligible.length||!orders.length){save.disabled=true;remove.disabled=true;host.insertAdjacentHTML('afterbegin','<div class="warnbox">Add work orders and link employee accounts before assigning technicians.</div>')}
+   save.onclick=async()=>{const workOrderId=el('gpAssignOrder')?.value,userId=el('gpAssignEmployee')?.value;if(!workOrderId||!userId)return;const r=await window.cloudClient.from('work_order_assignments').upsert({org_id:window.cloudOrgId,work_order_id:String(workOrderId),assigned_user_id:userId,assigned_by:window.cloudUser.id},{onConflict:'org_id,work_order_id'});if(r.error){alert('Assignment failed: '+r.error.message);return}toast('Technician assigned.');window.gpRenderAssignments()};
+   remove.onclick=async()=>{const workOrderId=el('gpAssignOrder')?.value;if(!workOrderId)return;const r=await window.cloudClient.from('work_order_assignments').delete().eq('org_id',window.cloudOrgId).eq('work_order_id',String(workOrderId));if(r.error){alert('Could not remove assignment: '+r.error.message);return}toast('Assignment removed.');window.gpRenderAssignments()};
+   el('gpAssignmentList').innerHTML=assignments.length?'<div class="tablewrap"><table><thead><tr><th>Work order</th><th>Employee</th><th>Assigned</th></tr></thead><tbody>'+assignments.map(x=>{const o=orders.find(z=>String(z.id||z.number)===String(x.work_order_id)),link=eligible.find(z=>z.id===x.assigned_user_id);return '<tr><td>'+safe(o?.number||x.work_order_id)+'</td><td>'+safe(link?.employee?.name||link?.employee?.email||x.assigned_user_id)+'</td><td>'+safe((x.assigned_at||'').slice(0,10))+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No assignments yet.</div>';
+  }else if(isTech()){
+   const mine=assignments.filter(x=>x.assigned_user_id===window.cloudUser.id);
+   host.innerHTML=mine.length?'<div class="tablewrap"><table><thead><tr><th>Work order</th><th>Customer</th><th>Vehicle</th><th>Status</th></tr></thead><tbody>'+mine.map(x=>{const o=orders.find(z=>String(z.id||z.number)===String(x.work_order_id));return '<tr><td>'+safe(o?.number||x.work_order_id)+'</td><td>'+safe(o?.customer||'')+'</td><td>'+safe([o?.year,o?.make,o?.model,o?.plate].filter(Boolean).join(' '))+'</td><td>'+safe(o?.status||'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No work orders assigned to your account yet.</div>';
+   const self=await window.cloudClient.from('employee_user_links').select('employee_id').eq('org_id',window.cloudOrgId).eq('user_id',window.cloudUser.id).maybeSingle();
+   if(el('gpSelfClockIdentity'))el('gpSelfClockIdentity').textContent=self.data?'Your linked employee profile: '+self.data.employee_id:'Your GaragePro login is not linked to an employee profile yet. Ask a manager to link it.';
+   const open=await window.cloudClient.from('time_entries').select('id,clock_in,clock_out').eq('org_id',window.cloudOrgId).eq('user_id',window.cloudUser.id).is('clock_out',null).maybeSingle();
+   if(el('gpSelfClockStatus'))el('gpSelfClockStatus').textContent=open.data?'Clocked in since '+new Date(open.data.clock_in).toLocaleString():'Not currently clocked in.';
+  }else host.innerHTML='<div class="empty">Assignments are available to managers, advisors and assigned technicians.</div>';
+ };
+ const oldShow=window.showPage;window.showPage=function(p){oldShow(p);if(p==='orders')window.gpRenderAssignments()};
+ const oldApply=window.gpApplyRoleAccess;window.gpApplyRoleAccess=function(){oldApply();if(isTech()){const p=el('gpSelfClockPanel');if(p)p.style.display='';const selector=el('gpClockEmployee')?.closest('.field');if(selector)selector.style.display='none'}};
+ const oldClockIn=window.gpClockIn,oldClockOut=window.gpClockOut;
+ window.gpClockIn=async function(){
+  if(!isTech()||!window.cloudClient||!window.cloudOrgId||!window.cloudUser){return oldClockIn()}
+  const link=await window.cloudClient.from('employee_user_links').select('employee_id').eq('org_id',window.cloudOrgId).eq('user_id',window.cloudUser.id).maybeSingle();
+  if(link.error||!link.data){alert('Your account is not linked to an employee profile. Ask your manager to link it first.');return}
+  const existing=await window.cloudClient.from('time_entries').select('id').eq('org_id',window.cloudOrgId).eq('user_id',window.cloudUser.id).is('clock_out',null).maybeSingle();
+  if(existing.error){alert(existing.error.message);return}if(existing.data){alert('You are already clocked in.');return}
+  const now=new Date().toISOString(),entryId=crypto.randomUUID();const note=el('gpSelfClockNote')?.value.trim()||'';
+  const record={id:entryId,employeeId:link.data.employee_id,in:now,out:null,note,userId:window.cloudUser.id};
+  const saved=await window.cloudClient.from('time_entries').insert({org_id:window.cloudOrgId,id:entryId,employee_id:link.data.employee_id,user_id:window.cloudUser.id,clock_in:now,clock_out:null,note,record,updated_by:window.cloudUser.id});
+  if(saved.error){alert('Clock-in failed: '+saved.error.message);return}
+  localArr('timeEntries').unshift(record);if(el('gpSelfClockNote'))el('gpSelfClockNote').value='';window.gpRenderAssignments();toast('Clock-in recorded securely.');
+ };
+ window.gpClockOut=async function(){
+  if(!isTech()||!window.cloudClient||!window.cloudOrgId||!window.cloudUser){return oldClockOut()}
+  const q=await window.cloudClient.from('time_entries').select('id,employee_id,clock_in,clock_out,note,record').eq('org_id',window.cloudOrgId).eq('user_id',window.cloudUser.id).is('clock_out',null).maybeSingle();
+  if(q.error||!q.data){alert(q.error?.message||'No open clock-in found.');return}
+  const now=new Date().toISOString();const r=await window.cloudClient.from('time_entries').update({clock_out:now,updated_at:now}).eq('org_id',window.cloudOrgId).eq('id',q.data.id).eq('user_id',window.cloudUser.id);
+  if(r.error){alert('Clock-out failed: '+r.error.message);return}
+  const local=localArr('timeEntries').find(x=>String(x.id)===String(q.data.id));if(local)local.out=now;
+  window.gpRenderAssignments();toast('Clock-out recorded securely.');
+ };
+})();
+</script>
+</body></html>');w.document.close();
 }
 function gpRenderPaymentAccountability(){
  const from=document.getElementById('gpPayAuditFrom'),to=document.getElementById('gpPayAuditTo');
