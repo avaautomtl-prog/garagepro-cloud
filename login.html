@@ -122,7 +122,7 @@ h2{font-size:27px;line-height:1.2;margin:0 0 8px;letter-spacing:-.6px}.intro{col
     if((mode==='signup'||mode==='reset')&&password!==$('confirmPassword').value){message(t('The passwords do not match.','Les mots de passe ne correspondent pas.'),'error');return}
     const btn=$('submitBtn');btn.disabled=true;btn.textContent=t('Please wait…','Veuillez patienter…');
     try{
-      if(mode==='signup'){
+      if(mode==='reset'){\n        const {error}=await client.auth.updateUser({password});\n        if(error)throw error;\n        message(t('Password updated. You can now sign in.','Mot de passe modifié. Vous pouvez maintenant vous connecter.'),'success');\n        mode='signin';$('password').value='';$('confirmPassword').value='';updateMode();\n      }else if(mode==='signup'){
         const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:new URL('index.html',location.href).href}});
         if(error)throw error;
         if(data.session){message(t('Account created. Opening your garage…','Compte créé. Ouverture de votre garage…'),'success');location.replace('index.html')}
