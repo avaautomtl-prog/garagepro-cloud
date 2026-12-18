@@ -696,13 +696,16 @@ async function loadTeam(){
   el.innerHTML=gpTeamMembers.length?'<div class="tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Joined</th><th>Employee profile</th></tr></thead><tbody>'+gpTeamMembers.map(m=>{const emp=arr('employees').find(e=>String(e.email||'').trim().toLowerCase()===String(m.email||'').trim().toLowerCase());return '<tr><td>'+esc(m.email||'')+'</td><td>'+esc(m.role||'')+'</td><td>'+esc((m.created_at||'').slice(0,10))+'</td><td>'+(emp?esc(emp.name):'No matching profile')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No team members yet.</div>';
   if(typeof gpRenderEmployees==='function')gpRenderEmployees();
 }
-window.gpLinkEmployeeAccount=eid=>{
+window.gpLinkEmployeeAccount=async eid=>{
  if(!['owner','admin','manager'].includes(cloudRole)){alert('Manager access required.');return}
+ if(!cloudClient||!cloudOrgId||!cloudUser){alert('Connect and sign in to your garage cloud first.');return}
  const emp=arr('employees').find(e=>String(e.id)===String(eid));if(!emp||!emp.email){alert('Add an email address to this employee profile first.');return}
  const member=gpTeamMembers.find(m=>String(m.email||'').trim().toLowerCase()===String(emp.email).trim().toLowerCase());
  if(!member){alert('No garage login matches this employee email. Ask the employee to create their own GaragePro Cloud account, then add that email under Settings → Team access.');return}
  if(emp.authUserId&&emp.authUserId!==member.user_id&&!confirm('This employee is already linked to another login. Replace the link?'))return;
- emp.authUserId=member.user_id;emp.accountEmail=member.email;emp.accountLinkedAt=new Date().toISOString();save();gpRenderEmployees();toast('Employee account linked. This does not change database access roles.');
+ const {error}=await cloudClient.from('employee_user_links').upsert({org_id:cloudOrgId,employee_id:String(emp.id),user_id:member.user_id,linked_by:cloudUser.id,linked_at:new Date().toISOString()},{onConflict:'org_id,employee_id'});
+ if(error){alert('Could not save the secure employee-account link. Confirm that this employee profile is synced to the cloud and that this login is not already linked to another employee.\\n\\n'+error.message);return}
+ emp.authUserId=member.user_id;emp.accountEmail=member.email;emp.accountLinkedAt=new Date().toISOString();save();gpRenderEmployees();toast('Employee account linked securely in the cloud.');
 };
 async function addTeamMember(){
   if(!cloudClient||!cloudOrgId){alert('Sign in to your garage first.');return}
