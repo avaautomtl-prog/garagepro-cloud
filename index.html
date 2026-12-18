@@ -881,17 +881,17 @@ function gpPrintCashClosing(){
 <script>
 (()=>{
  const el=id=>document.getElementById(id);
- const isManager=()=>['owner','admin','manager','service_advisor'].includes(window.cloudRole);
- const isTech=()=>window.cloudRole==='technician';
+ const isManager=()=>['owner','admin','manager','service_advisor'].includes(cloudRole);
+ const isTech=()=>cloudRole==='technician';
  const safe=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const localArr=k=>Array.isArray(window.db?.[k])?window.db[k]:(window.db[k]=[]);
+ const localArr=k=>Array.isArray(db?.[k])?db[k]:(db[k]=[]);
  window.gpRenderAssignments=async function(){
   const host=el('gpAssignmentPanel');if(!host)return;
   const clock=el('gpSelfClockPanel');if(clock)clock.style.display=isTech()?'':'none';
-  if(!window.cloudClient||!window.cloudOrgId||!window.cloudUser){host.innerHTML='<div class="empty">Sign in to cloud to manage work assignments.</div>';return}
+  if(!cloudClient||!cloudOrgId||!cloudUser){host.innerHTML='<div class="empty">Sign in to cloud to manage work assignments.</div>';return}
   const [a,l]=await Promise.all([
-   window.cloudClient.from('work_order_assignments').select('*').eq('org_id',window.cloudOrgId),
-   window.cloudClient.from('employee_user_links').select('employee_id,user_id').eq('org_id',window.cloudOrgId)
+   cloudClient.from('work_order_assignments').select('*').eq('org_id',cloudOrgId),
+   cloudClient.from('employee_user_links').select('employee_id,user_id').eq('org_id',cloudOrgId)
   ]);
   if(a.error||l.error){host.innerHTML='<div class="warnbox">Could not load assignments: '+safe(a.error?.message||l.error?.message)+'</div>';return}
   const orders=localArr('orders'),employees=localArr('employees'),links=l.data||[],assignments=a.data||[];
@@ -900,15 +900,15 @@ function gpPrintCashClosing(){
    host.innerHTML='<div class="formgrid"><div class="field"><label>Work order</label><select id="gpAssignOrder">'+orders.map(o=>'<option value="'+safe(o.id||o.number)+'">'+safe(o.number||o.id)+' — '+safe(o.customer||'')+'</option>').join('')+'</select></div><div class="field"><label>Linked employee</label><select id="gpAssignEmployee">'+eligible.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.employee?.name||x.employee?.email||x.id)+'</option>').join('')+'</select></div></div><div class="toolbar"><button class="primary" id="gpAssignSave">Save assignment</button><button class="secondary" id="gpAssignRemove">Remove assignment</button></div><div id="gpAssignmentList"></div>';
    const save=el('gpAssignSave'),remove=el('gpAssignRemove');
    if(!eligible.length||!orders.length){save.disabled=true;remove.disabled=true;host.insertAdjacentHTML('afterbegin','<div class="warnbox">Add work orders and link employee accounts before assigning technicians.</div>')}
-   save.onclick=async()=>{const workOrderId=el('gpAssignOrder')?.value,userId=el('gpAssignEmployee')?.value;if(!workOrderId||!userId)return;const r=await window.cloudClient.from('work_order_assignments').upsert({org_id:window.cloudOrgId,work_order_id:String(workOrderId),assigned_user_id:userId,assigned_by:window.cloudUser.id},{onConflict:'org_id,work_order_id'});if(r.error){alert('Assignment failed: '+r.error.message);return}toast('Technician assigned.');window.gpRenderAssignments()};
-   remove.onclick=async()=>{const workOrderId=el('gpAssignOrder')?.value;if(!workOrderId)return;const r=await window.cloudClient.from('work_order_assignments').delete().eq('org_id',window.cloudOrgId).eq('work_order_id',String(workOrderId));if(r.error){alert('Could not remove assignment: '+r.error.message);return}toast('Assignment removed.');window.gpRenderAssignments()};
+   save.onclick=async()=>{const workOrderId=el('gpAssignOrder')?.value,userId=el('gpAssignEmployee')?.value;if(!workOrderId||!userId)return;const r=await cloudClient.from('work_order_assignments').upsert({org_id:cloudOrgId,work_order_id:String(workOrderId),assigned_user_id:userId,assigned_by:cloudUser.id},{onConflict:'org_id,work_order_id'});if(r.error){alert('Assignment failed: '+r.error.message);return}toast('Technician assigned.');window.gpRenderAssignments()};
+   remove.onclick=async()=>{const workOrderId=el('gpAssignOrder')?.value;if(!workOrderId)return;const r=await cloudClient.from('work_order_assignments').delete().eq('org_id',cloudOrgId).eq('work_order_id',String(workOrderId));if(r.error){alert('Could not remove assignment: '+r.error.message);return}toast('Assignment removed.');window.gpRenderAssignments()};
    el('gpAssignmentList').innerHTML=assignments.length?'<div class="tablewrap"><table><thead><tr><th>Work order</th><th>Employee</th><th>Assigned</th></tr></thead><tbody>'+assignments.map(x=>{const o=orders.find(z=>String(z.id||z.number)===String(x.work_order_id)),link=eligible.find(z=>z.id===x.assigned_user_id);return '<tr><td>'+safe(o?.number||x.work_order_id)+'</td><td>'+safe(link?.employee?.name||link?.employee?.email||x.assigned_user_id)+'</td><td>'+safe((x.assigned_at||'').slice(0,10))+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No assignments yet.</div>';
   }else if(isTech()){
-   const mine=assignments.filter(x=>x.assigned_user_id===window.cloudUser.id);
+   const mine=assignments.filter(x=>x.assigned_user_id===cloudUser.id);
    host.innerHTML=mine.length?'<div class="tablewrap"><table><thead><tr><th>Work order</th><th>Customer</th><th>Vehicle</th><th>Status</th></tr></thead><tbody>'+mine.map(x=>{const o=orders.find(z=>String(z.id||z.number)===String(x.work_order_id));return '<tr><td>'+safe(o?.number||x.work_order_id)+'</td><td>'+safe(o?.customer||'')+'</td><td>'+safe([o?.year,o?.make,o?.model,o?.plate].filter(Boolean).join(' '))+'</td><td>'+safe(o?.status||'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No work orders assigned to your account yet.</div>';
-   const self=await window.cloudClient.from('employee_user_links').select('employee_id').eq('org_id',window.cloudOrgId).eq('user_id',window.cloudUser.id).maybeSingle();
+   const self=await cloudClient.from('employee_user_links').select('employee_id').eq('org_id',cloudOrgId).eq('user_id',cloudUser.id).maybeSingle();
    if(el('gpSelfClockIdentity'))el('gpSelfClockIdentity').textContent=self.data?'Your linked employee profile: '+self.data.employee_id:'Your GaragePro login is not linked to an employee profile yet. Ask a manager to link it.';
-   const open=await window.cloudClient.from('time_entries').select('id,clock_in,clock_out').eq('org_id',window.cloudOrgId).eq('user_id',window.cloudUser.id).is('clock_out',null).maybeSingle();
+   const open=await cloudClient.from('time_entries').select('id,clock_in,clock_out').eq('org_id',cloudOrgId).eq('user_id',cloudUser.id).is('clock_out',null).maybeSingle();
    if(el('gpSelfClockStatus'))el('gpSelfClockStatus').textContent=open.data?'Clocked in since '+new Date(open.data.clock_in).toLocaleString():'Not currently clocked in.';
   }else host.innerHTML='<div class="empty">Assignments are available to managers, advisors and assigned technicians.</div>';
  };
@@ -916,22 +916,22 @@ function gpPrintCashClosing(){
  const oldApply=window.gpApplyRoleAccess;window.gpApplyRoleAccess=function(){oldApply();if(isTech()){const p=el('gpSelfClockPanel');if(p)p.style.display='';const selector=el('gpClockEmployee')?.closest('.field');if(selector)selector.style.display='none'}};
  const oldClockIn=window.gpClockIn,oldClockOut=window.gpClockOut;
  window.gpClockIn=async function(){
-  if(!isTech()||!window.cloudClient||!window.cloudOrgId||!window.cloudUser){return oldClockIn()}
-  const link=await window.cloudClient.from('employee_user_links').select('employee_id').eq('org_id',window.cloudOrgId).eq('user_id',window.cloudUser.id).maybeSingle();
+  if(!isTech()||!cloudClient||!cloudOrgId||!cloudUser){return oldClockIn()}
+  const link=await cloudClient.from('employee_user_links').select('employee_id').eq('org_id',cloudOrgId).eq('user_id',cloudUser.id).maybeSingle();
   if(link.error||!link.data){alert('Your account is not linked to an employee profile. Ask your manager to link it first.');return}
-  const existing=await window.cloudClient.from('time_entries').select('id').eq('org_id',window.cloudOrgId).eq('user_id',window.cloudUser.id).is('clock_out',null).maybeSingle();
+  const existing=await cloudClient.from('time_entries').select('id').eq('org_id',cloudOrgId).eq('user_id',cloudUser.id).is('clock_out',null).maybeSingle();
   if(existing.error){alert(existing.error.message);return}if(existing.data){alert('You are already clocked in.');return}
   const now=new Date().toISOString(),entryId=crypto.randomUUID();const note=el('gpSelfClockNote')?.value.trim()||'';
-  const record={id:entryId,employeeId:link.data.employee_id,in:now,out:null,note,userId:window.cloudUser.id};
-  const saved=await window.cloudClient.from('time_entries').insert({org_id:window.cloudOrgId,id:entryId,employee_id:link.data.employee_id,user_id:window.cloudUser.id,clock_in:now,clock_out:null,note,record,updated_by:window.cloudUser.id});
+  const record={id:entryId,employeeId:link.data.employee_id,in:now,out:null,note,userId:cloudUser.id};
+  const saved=await cloudClient.from('time_entries').insert({org_id:cloudOrgId,id:entryId,employee_id:link.data.employee_id,user_id:cloudUser.id,clock_in:now,clock_out:null,note,record,updated_by:cloudUser.id});
   if(saved.error){alert('Clock-in failed: '+saved.error.message);return}
   localArr('timeEntries').unshift(record);if(el('gpSelfClockNote'))el('gpSelfClockNote').value='';window.gpRenderAssignments();toast('Clock-in recorded securely.');
  };
  window.gpClockOut=async function(){
-  if(!isTech()||!window.cloudClient||!window.cloudOrgId||!window.cloudUser){return oldClockOut()}
-  const q=await window.cloudClient.from('time_entries').select('id,employee_id,clock_in,clock_out,note,record').eq('org_id',window.cloudOrgId).eq('user_id',window.cloudUser.id).is('clock_out',null).maybeSingle();
+  if(!isTech()||!cloudClient||!cloudOrgId||!cloudUser){return oldClockOut()}
+  const q=await cloudClient.from('time_entries').select('id,employee_id,clock_in,clock_out,note,record').eq('org_id',cloudOrgId).eq('user_id',cloudUser.id).is('clock_out',null).maybeSingle();
   if(q.error||!q.data){alert(q.error?.message||'No open clock-in found.');return}
-  const now=new Date().toISOString();const r=await window.cloudClient.from('time_entries').update({clock_out:now,updated_at:now}).eq('org_id',window.cloudOrgId).eq('id',q.data.id).eq('user_id',window.cloudUser.id);
+  const now=new Date().toISOString();const r=await cloudClient.from('time_entries').update({clock_out:now,updated_at:now}).eq('org_id',cloudOrgId).eq('id',q.data.id).eq('user_id',cloudUser.id);
   if(r.error){alert('Clock-out failed: '+r.error.message);return}
   const local=localArr('timeEntries').find(x=>String(x.id)===String(q.data.id));if(local)local.out=now;
   window.gpRenderAssignments();toast('Clock-out recorded securely.');
