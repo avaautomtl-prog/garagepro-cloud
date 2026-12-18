@@ -1377,7 +1377,7 @@ async function gpRefreshEstimateStatus(order){
 (()=>{
  const el=id=>document.getElementById(id);
  const isManager=()=>['owner','admin','manager','service_advisor'].includes(cloudRole);
- const isTech=()=>cloudRole==='technician';
+ const isTech=()=>['technician','service_advisor'].includes(cloudRole);
  const safe=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const localArr=k=>Array.isArray(db?.[k])?db[k]:(db[k]=[]);
  window.gpRenderAssignments=async function(){
