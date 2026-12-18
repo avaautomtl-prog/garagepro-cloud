@@ -432,11 +432,16 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
     <div class="field"><label>GST / TPS</label><input id="s-gst" type="number" step=".001" min="0" max="100"></div>
     <div class="field"><label>QST / TVQ</label><input id="s-qst" type="number" step=".001" min="0" max="100"></div>
   </div><div class="toolbar"><button class="primary" onclick="saveTaxSettings()" data-i18n="saveTax">Save tax rates</button></div><small class="note" data-i18n="taxSettingsNote">Changing tax rates affects new calculations and printed documents. Verify current rates and tax rules.</small></div>
+  <div class="panel"><h2>Garage owner setup • Configuration du garage</h2>
+    <p>Step 1: confirm the garage name used for your cloud workspace. Your standalone records remain available on this device.</p>
+    <div class="formgrid"><div class="field spanall"><label for="garage-cloud-name">Garage name / Nom du garage</label><input id="garage-cloud-name" type="text" maxlength="120" placeholder="Your garage name"></div></div>
+    <div class="toolbar"><button class="primary" id="save-garage-cloud-profile" onclick="saveGarageCloudProfile()">Save garage profile</button><small class="note" id="garage-profile-hint">Sign in as the owner to edit this profile.</small></div>
+  </div>
   <div class="panel"><h2>Team access • Accès de l’équipe</h2>
-    <p>Each employee must first create their own GaragePro Cloud login. The garage owner can then add that registered email to this garage. Never share passwords.</p>
+    <p><strong>Step 2:</strong> each employee creates their own GaragePro Cloud account using their work email. <strong>Step 3:</strong> the owner/admin adds that already-registered email below and selects the appropriate role. Never share passwords. This version adds existing accounts; email invitations are not yet enabled.</p>
     <div class="formgrid"><div class="field"><label>Registered employee email</label><input id="team-email" type="email" placeholder="employee@example.com"></div><div class="field"><label>Role</label><select id="team-role"><option value="technician">Technician</option><option value="service_advisor">Service advisor</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div></div>
     <div class="toolbar"><button class="primary" onclick="addTeamMember()">Add team member</button><button class="secondary" onclick="loadTeam()">Refresh team</button></div><div id="team-list" class="empty">Sign in to manage your team.</div>
-    <small class="note">Role enforcement is applied by the database to garage data. This first release provides owner/admin/manager/technician membership records; fine-grained screen-level permissions can be expanded in the next release.</small>
+    <small class="note">Roles: Admin manages the garage and team; Manager manages daily operations and staff; Service advisor handles customers, work orders and appointments; Technician accesses assigned operational work. Database row-level security protects garage records. The owner role is reserved for the account that created the garage.</small>
   </div>
   <div class="panel"><h2>☁ Cloud sync • Multi-device access</h2>
     <p>Records are saved on this device. After you sign in, GaragePro automatically syncs changes to your connected Supabase garage account. Use “Sync now” to request an immediate sync, and keep regular JSON backups as an extra safety copy.</p>
@@ -654,6 +659,7 @@ async function cloudLoad(){
   const membership=await cloudClient.from('garage_members').select('role').eq('org_id',cloudOrgId).eq('user_id',cloudUser.id).maybeSingle();
   if(membership.error||!membership.data){cloudStatus('Garage access could not be verified','cancel');alert(membership.error?.message||'No membership found for this garage.');return}
   cloudRole=membership.data.role;
+  await loadGarageCloudProfile();
   try{
     const {loaded:cloudDb,hasData}=await gpLoadRelational();
     const dataKeys=Object.keys(GP_ARRAY_TABLES);
@@ -687,6 +693,29 @@ async function cloudSave(){
     cloudSyncFailed=false;cloudStatus('Synced • '+cloudUser.email,'done');
   }catch(e){cloudSyncFailed=true;cloudStatus('Local saved • cloud sync failed','cancel');console.error('Relational cloud sync failed',e)}
   finally{cloudBusy=false;cloudSaveRunning=false;}
+}
+async function loadGarageCloudProfile(){
+  const field=document.getElementById('garage-cloud-name');
+  if(!field||!cloudClient||!cloudOrgId)return;
+  const {data,error}=await cloudClient.from('garage_orgs').select('name').eq('id',cloudOrgId).maybeSingle();
+  if(error){console.warn('Garage profile could not be loaded',error.message);return}
+  if(data)field.value=data.name||'';
+  const saveBtn=document.getElementById('save-garage-cloud-profile');
+  if(saveBtn)saveBtn.disabled=!['owner','admin'].includes(cloudRole);
+  const hint=document.getElementById('garage-profile-hint');
+  if(hint)hint.textContent=['owner','admin'].includes(cloudRole)?'Owner/admin can update the cloud garage name.':'Only the garage owner or an admin can update this profile.';
+}
+async function saveGarageCloudProfile(){
+  if(!cloudClient||!cloudOrgId||!cloudUser){alert('Sign in to your garage first.');return}
+  if(!['owner','admin'].includes(cloudRole)){alert('Only the garage owner or an admin can update the garage profile.');return}
+  const field=document.getElementById('garage-cloud-name');
+  const name=(field?.value||'').trim();
+  if(!name||name.length>120){alert('Enter a garage name between 1 and 120 characters.');return}
+  const {error}=await cloudClient.from('garage_orgs').update({name}).eq('id',cloudOrgId);
+  if(error){alert('Garage profile could not be saved.\\n\\n'+error.message);return}
+  db.settings={...db.settings,name};
+  persist();
+  toast('Garage profile saved to the cloud.');
 }
 async function loadTeam(){
   const el=document.getElementById('team-list');if(!el)return;
