@@ -111,6 +111,7 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
   <div class="nav-label" data-i18n="menu">MENU</div>
   <button class="navbtn active" data-page="dashboard" onclick="showPage('dashboard')">▦ <span data-i18n="dashboard">Dashboard</span></button>
   <button class="navbtn" data-page="orders" onclick="showPage('orders')">▤ <span data-i18n="orders">Work orders</span></button>
+  <button class="navbtn" data-page="receivables" onclick="showPage('receivables')">＄ <span>Accounts receivable / Comptes clients</span></button>
   <button class="navbtn" data-page="new" onclick="newOrder()">＋ <span data-i18n="newOrder">New work order</span></button>
   <button class="navbtn" data-page="customers" onclick="showPage('customers')">♙ <span data-i18n="customers">Customers & vehicles</span></button>
   <button class="navbtn" data-page="schedule" onclick="showPage('schedule')">▦ <span data-i18n="schedule">Scheduling</span></button>
@@ -142,6 +143,25 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
   <div class="panel"><div class="row"><h2>Needs attention</h2><span class="badge wait">Overdue / unpaid</span></div><div id="attentionList"></div></div>
   <div class="panel"><div class="row"><h2 data-i18n="recentOrders">Recent work orders</h2><button class="primary" onclick="newOrder()" data-i18n="createOrder">＋ Create work order</button></div><div id="recent"></div></div>
   <div class="panel"><h2 data-i18n="backupReminder">Data safety</h2><p data-i18n="backupMessage">Your records are stored in this browser. Export a backup regularly, especially before clearing browser data or changing devices.</p><button class="secondary" onclick="exportData()" data-i18n="downloadBackup">Download backup</button></div>
+</section>
+
+<section id="page-receivables" class="hidden">
+  <div class="row"><div><h1>Accounts receivable / Comptes clients</h1><div class="sub">Track unpaid invoices, promised-date follow-ups and money received.</div></div><button class="secondary" onclick="exportReceivablesCSV()">Export receivables CSV</button></div>
+  <div class="cards">
+    <div class="card"><div class="k">Outstanding / Solde à recevoir</div><div class="v" id="arOutstanding">$0</div><div class="hint">All non-cancelled work orders</div></div>
+    <div class="card"><div class="k">Unpaid invoices / Impayées</div><div class="v" id="arUnpaid">0</div><div class="hint">No payment recorded</div></div>
+    <div class="card"><div class="k">Partially paid / Paiement partiel</div><div class="v" id="arPartial">0</div><div class="hint">Balance remaining</div></div>
+    <div class="card"><div class="k">Past promised date / En retard</div><div class="v" id="arLate">0</div><div class="hint">Promised date has passed</div></div>
+  </div>
+  <div class="cards">
+    <div class="card money"><div class="k">Collected today / Reçu aujourd'hui</div><div class="v" id="arToday">$0</div><div class="hint" id="arTodayCount">0 payments</div></div>
+    <div class="card"><div class="k">Collected last 7 days / 7 derniers jours</div><div class="v" id="arWeek">$0</div><div class="hint" id="arWeekCount">0 payments</div></div>
+  </div>
+  <div class="panel">
+    <div class="toolbar"><input id="arSearch" class="search" placeholder="Search invoice, customer, phone or plate..." oninput="renderReceivables()"><select id="arFilter" onchange="renderReceivables()" style="max-width:240px"><option value="all">All outstanding</option><option value="unpaid">Unpaid only</option><option value="partial">Partially paid</option><option value="late">Past promised date</option></select></div>
+    <div id="arTable"></div>
+  </div>
+  <div class="panel"><div class="row"><h2>Payment activity / Activité des paiements</h2><span class="hint">Based on recorded payment entries</span></div><div id="arPaymentActivity"></div></div>
 </section>
 
 <section id="page-orders" class="hidden">
@@ -625,7 +645,7 @@ let dirty=false;
 document.getElementById('page-new').addEventListener('input',()=>dirty=true);
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&!document.getElementById('page-new').classList.contains('hidden')){e.preventDefault();saveOrder()}});
-function showPage(p){if(p!=='new'&&dirty&&!document.getElementById('page-new').classList.contains('hidden')){if(!confirm(lang==='fr'?'Modifications non enregistrées. Quitter quand même ?':'You have unsaved changes. Leave without saving?'))return}dirty=false;document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='dashboard')renderDashboard();if(p==='orders')renderOrders();if(p==='customers')renderCustomers();if(p==='schedule'){initSchedule();renderSchedule()}if(p==='expenses'){renderExpenses();updateOrderOptions()}if(p==='reports')renderReports();if(p==='inventory')gpRenderInventory();if(p==='employees'){gpRenderEmployees();gpRenderTime()}if(p==='advanced')gpRenderAdvanced();if(p==='maintenance')gpRenderMaintenance();if(p==='settings')loadSettings()}
+function showPage(p){if(p!=='new'&&dirty&&!document.getElementById('page-new').classList.contains('hidden')){if(!confirm(lang==='fr'?'Modifications non enregistrées. Quitter quand même ?':'You have unsaved changes. Leave without saving?'))return}dirty=false;document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='dashboard')renderDashboard();if(p==='receivables')renderReceivables();if(p==='orders')renderOrders();if(p==='customers')renderCustomers();if(p==='schedule'){initSchedule();renderSchedule()}if(p==='expenses'){renderExpenses();updateOrderOptions()}if(p==='reports')renderReports();if(p==='inventory')gpRenderInventory();if(p==='employees'){gpRenderEmployees();gpRenderTime()}if(p==='advanced')gpRenderAdvanced();if(p==='maintenance')gpRenderMaintenance();if(p==='settings')loadSettings()}
 function nextNumber(){let max=db.orders.reduce((m,o)=>Math.max(m,parseInt((o.number||'').replace(/\D/g,''))||0),0);return 'AVA-'+String(max+1).padStart(5,'0')}
 function clearForm(){document.querySelectorAll('#page-new input,#page-new textarea').forEach(el=>{if(el.id!=='f-paid')el.value=''});document.querySelectorAll('#page-new select').forEach(el=>el.selectedIndex=0);document.getElementById('f-status').value='Open';document.getElementById('f-paid').value='0'}
 function newOrder(){editingId=null;draftItems=[{desc:'',type:'Labour',qty:1,price:0}];clearForm();document.getElementById('f-number').value=nextNumber();document.getElementById('f-date').value=new Date().toLocaleDateString('en-CA');document.getElementById('formTitle').textContent=lang==='en'?'New work order':'Nouveau bon de travail';document.getElementById('formStatus').textContent='DRAFT';document.getElementById('deleteBtn').classList.add('hidden');renderItems();updateCustomerOptions();showPage('new')}
@@ -647,6 +667,62 @@ function statusClass(s){if(['Completed','Picked up'].includes(s))return 'done';i
 function tableOrders(list){return `<div class="tablewrap"><table><thead><tr><th>${lang==='en'?'Work order':'Bon'}</th><th>${lang==='en'?'Date':'Date'}</th><th>${lang==='en'?'Customer':'Client'}</th><th>${lang==='en'?'Vehicle':'Véhicule'}</th><th>${lang==='en'?'Status':'Statut'}</th><th>${lang==='en'?'Total':'Total'}</th><th></th></tr></thead><tbody>${list.map(o=>`<tr><td><b>${esc(o.number)}</b><br><small>${esc(o.invoice||'')}</small></td><td>${esc(o.date)}${dueTag(o)}</td><td>${esc(o.customer)}</td><td>${esc([o.year,o.make,o.model].filter(Boolean).join(' '))}<br><small>${esc(o.plate)}</small></td><td><span class="badge ${statusClass(o.status)}">${esc(sL(o.status))}</span></td><td>${money(o.total)}</td><td><button class="secondary" onclick="editOrder('${esc(o.id)}')">${t('open')}</button></td></tr>`).join('')}</tbody></table></div>`}
 function expenseTotal(){return (db.expenses||[]).reduce((s,e)=>s+(Number(e.amount)||0),0)}
 function completedSales(){return db.orders.filter(o=>['Completed','Picked up'].includes(o.status)).reduce((s,o)=>s+(Number(o.total)||0),0)}
+function gpPaymentEntries(){
+ const rows=[];
+ (db.orders||[]).forEach(o=>{
+  (Array.isArray(o.payments)?o.payments:[]).forEach(p=>{
+   const amount=Number(p.amount)||0,date=p.date||o.updated||o.created;
+   if(amount>0&&date&&!p.opening)rows.push({order:o,payment:p,amount,date:new Date(date)});
+  });
+ });
+ return rows.filter(x=>Number.isFinite(x.date.getTime()));
+}
+function renderReceivables(){
+ const orders=(db.orders||[]).filter(o=>o.status!=='Cancelled').map(o=>{
+  const ledger=Array.isArray(o.payments)?o.payments.reduce((a,p)=>a+(Number(p.amount)||0),0):0;
+  const paid=Math.max(Number(o.paid)||0,ledger);
+  return {...o,_paid:paid,_balance:Math.max(0,Math.round(((Number(o.total)||0)-paid)*100)/100)};
+ }).filter(o=>o._balance>0.009);
+ const today=new Date();today.setHours(0,0,0,0);
+ const tomorrow=new Date(today);tomorrow.setDate(tomorrow.getDate()+1);
+ const week=new Date(today);week.setDate(week.getDate()-6);
+ const payments=gpPaymentEntries();
+ const todayRows=payments.filter(x=>x.date>=today&&x.date<tomorrow);
+ const weekRows=payments.filter(x=>x.date>=week&&x.date<tomorrow);
+ const sum=a=>a.reduce((n,x)=>n+x.amount,0);
+ const late=orders.filter(o=>o.promised&&new Date(o.promised+'T00:00:00')<today&&o.status!=='Picked up');
+ document.getElementById('arOutstanding').textContent=money(sum(orders.map(o=>({amount:o._balance}))));
+ document.getElementById('arUnpaid').textContent=orders.filter(o=>o._paid<=0).length;
+ document.getElementById('arPartial').textContent=orders.filter(o=>o._paid>0).length;
+ document.getElementById('arLate').textContent=late.length;
+ document.getElementById('arToday').textContent=money(sum(todayRows));
+ document.getElementById('arTodayCount').textContent=todayRows.length+' payments';
+ document.getElementById('arWeek').textContent=money(sum(weekRows));
+ document.getElementById('arWeekCount').textContent=weekRows.length+' payments';
+ const q=(document.getElementById('arSearch')?.value||'').trim().toLowerCase();
+ const filter=document.getElementById('arFilter')?.value||'all';
+ const filtered=orders.filter(o=>{
+  if(filter==='unpaid'&&o._paid>0)return false;
+  if(filter==='partial'&&o._paid<=0)return false;
+  if(filter==='late'&&!(o.promised&&new Date(o.promised+'T00:00:00')<today&&o.status!=='Picked up'))return false;
+  return !q||[o.number,o.invoice,o.customer,o.phone,o.plate].some(v=>String(v||'').toLowerCase().includes(q));
+ }).sort((a,b)=>(a.promised||'9999').localeCompare(b.promised||'9999'));
+ document.getElementById('arTable').innerHTML=filtered.length?'<div class="tablewrap"><table><thead><tr><th>Invoice / Order</th><th>Customer</th><th>Promised date</th><th>Total</th><th>Paid</th><th>Balance</th><th>Actions</th></tr></thead><tbody>'+filtered.map(o=>'<tr><td><b>'+esc(o.invoice||o.number)+'</b><div class="gp-mini">'+esc(o.number)+'</div></td><td>'+esc(o.customer)+'<div class="gp-mini">'+esc(o.phone)+'</div></td><td>'+esc(o.promised||'—')+'</td><td>'+money(o.total)+'</td><td>'+money(o._paid)+'</td><td><b>'+money(o._balance)+'</b></td><td><button class="secondary" onclick="editOrder(\\''+esc(o.id)+'\\')">Open / Ouvrir</button></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No outstanding invoices match this filter.</div>';
+ const recent=payments.slice().sort((a,b)=>b.date-a.date).slice(0,12);
+ document.getElementById('arPaymentActivity').innerHTML=recent.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Invoice</th><th>Method</th><th>Reference</th><th>Amount</th></tr></thead><tbody>'+recent.map(x=>'<tr><td>'+esc(x.date.toLocaleString(lang==='fr'?'fr-CA':'en-CA'))+'</td><td>'+esc(x.order.customer)+'</td><td>'+esc(x.order.invoice||x.order.number)+'</td><td>'+esc(x.payment.method||'—')+'</td><td>'+esc(x.payment.note||'—')+'</td><td><b>'+money(x.amount)+'</b></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No payment entries recorded yet. Legacy paid balances are included in receivables totals but are not counted as dated cash receipts.</div>';
+}
+function exportReceivablesCSV(){
+ const rows=(db.orders||[]).filter(o=>o.status!=='Cancelled').map(o=>{
+  const ledger=Array.isArray(o.payments)?o.payments.reduce((a,p)=>a+(Number(p.amount)||0),0):0;
+  const paid=Math.max(Number(o.paid)||0,ledger);
+  return {invoice:o.invoice||o.number,order:o.number,customer:o.customer,phone:o.phone,date:o.date,promised:o.promised,total:Number(o.total)||0,paid,balance:Math.max(0,(Number(o.total)||0)-paid)};
+ }).filter(o=>o.balance>0.009);
+ const cols=['invoice','order','customer','phone','date','promised','total','paid','balance'];
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv=[cols.join(','),...rows.map(o=>cols.map(k=>quote(o[k])).join(','))].join('\r\n');
+ const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='garagepro-receivables-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
 function renderDashboard(){
   document.getElementById('statOrders').textContent=db.orders.length;
   document.getElementById('statOpen').textContent=db.orders.filter(o=>!['Completed','Picked up','Cancelled'].includes(o.status)).length;
