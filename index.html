@@ -543,12 +543,33 @@ async function gpSaveRelational(snapshot){
 async function gpLoadRelational(){
   const tables=['work_orders','expenses','appointments','inventory_items','employees','stock_movements','time_entries','purchase_orders','maintenance_reminders','service_history','booking_requests','inspections'];
   const results=await Promise.all(tables.map(table=>cloudClient.from(table).select('record').eq('org_id',cloudOrgId)));
-  const settingsResult=await cloudClient.from('garage_settings').select('settings').eq('org_id',cloudOrgId).eq('id','main').maybeSingle();
+  const [settingsResult,paymentResult]=await Promise.all([
+    cloudClient.from('garage_settings').select('settings').eq('org_id',cloudOrgId).eq('id','main').maybeSingle(),
+    cloudClient.from('payment_entries').select('*').eq('org_id',cloudOrgId).order('created_at',{ascending:true})
+  ]);
   if(settingsResult.error)throw settingsResult.error;
+  if(paymentResult.error)throw paymentResult.error;
   for(let i=0;i<results.length;i++)if(results[i].error)throw results[i].error;
   const loaded={orders:[],expenses:[],appointments:[],inventory:[],employees:[],stockMoves:[],timeEntries:[],purchaseOrders:[],maintenanceReminders:[],serviceHistory:[],bookingRequests:[],inspections:[],settings:{gst:5,qst:9.975}};
   const keys=['orders','expenses','appointments','inventory','employees','stockMoves','timeEntries','purchaseOrders','maintenanceReminders','serviceHistory','bookingRequests','inspections'];
   keys.forEach((key,i)=>{loaded[key]=(results[i].data||[]).map(r=>r.record||{});});
+  const ledgerByOrder=new Map();
+  (paymentResult.data||[]).forEach(row=>{
+    const item={id:row.id,date:row.created_at,method:row.method||(row.entry_type==='reversal'?'Reversal / Annulation':'Payment'),note:row.note||row.reference||'',amount:Number(row.amount)||0,opening:row.entry_type==='opening_balance',reversalOf:row.reversal_of||undefined,recordedBy:row.recorded_by};
+    if(!ledgerByOrder.has(row.work_order_id))ledgerByOrder.set(row.work_order_id,[]);
+    ledgerByOrder.get(row.work_order_id).push(item);
+  });
+  loaded.orders.forEach(order=>{
+    const cloudEntries=ledgerByOrder.get(String(order.id||order.number))||[];
+    if(cloudEntries.length){
+      const byId=new Map((Array.isArray(order.payments)?order.payments:[]).map(p=>[String(p.id),p]));
+      cloudEntries.forEach(p=>byId.set(String(p.id),p));
+      order.payments=[...byId.values()];
+      order.paid=Math.max(0,Math.round(order.payments.reduce((sum,p)=>sum+(Number(p.amount)||0),0)*100)/100);
+      order.balance=Math.max(0,Math.round(((Number(order.total)||0)-order.paid)*100)/100);
+      order.payment=order.balance<=0?'Paid':(order.paid>0?'Partially paid':'Unpaid');
+    }
+  });
   const settings=settingsResult.data?.settings;if(settings)loaded.settings={gst:5,qst:9.975,...settings};
   const hasData=keys.some(k=>loaded[k].length>0);
   return {loaded,hasData};
@@ -764,6 +785,30 @@ window.gpPrintCustomerStatement=function(name,phone){
 };
 function updateCustomerOptions(){document.getElementById('customerOptions').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('')}
 
+async function gpEnsureCloudOrder(order){
+ if(!cloudClient||!cloudUser||!cloudOrgId)return;
+ const rows=gpBuildRows(db);
+ for(const table of ['customers','vehicles','work_orders']){
+  const list=(rows[table]||[]).filter(row=>table!=='work_orders'||String(row.id)===String(order.id));
+  if(list.length){const result=await cloudClient.from(table).upsert(list,{onConflict:'org_id,id'});if(result.error)throw result.error;}
+ }
+}
+async function gpInsertCloudPaymentEntry(order,entry,entryType='payment',reversalOf=null,original=null){
+ if(!cloudClient||!cloudUser||!cloudOrgId)return;
+ if(!['owner','admin','manager','service_advisor'].includes(cloudRole))throw new Error(lang==='fr'?'Votre rôle ne permet pas d’enregistrer des paiements.':'Your role cannot record payments.');
+ await gpEnsureCloudOrder(order);
+ if(reversalOf){
+  const found=await cloudClient.from('payment_entries').select('id').eq('org_id',cloudOrgId).eq('id',String(reversalOf)).maybeSingle();
+  if(found.error)throw found.error;
+  if(!found.data){
+   if(!original||Number(original.amount)<=0)throw new Error('Original payment is missing from the secure ledger.');
+   const originalRow={org_id:cloudOrgId,id:String(original.id),work_order_id:String(order.id),entry_type:original.opening?'opening_balance':'payment',amount:Math.abs(Number(original.amount)),method:original.method||null,reference:null,note:original.note||null,reversal_of:null,recorded_by:cloudUser.id,created_at:original.date||new Date().toISOString()};
+   const imported=await cloudClient.from('payment_entries').insert(originalRow);if(imported.error)throw imported.error;
+  }
+ }
+ const row={org_id:cloudOrgId,id:String(entry.id),work_order_id:String(order.id),entry_type:entryType,amount:Number(entry.amount),method:entry.method||null,reference:null,note:entry.note||null,reversal_of:reversalOf?String(reversalOf):null,recorded_by:cloudUser.id,created_at:entry.date||new Date().toISOString()};
+ const result=await cloudClient.from('payment_entries').insert(row);if(result.error)throw result.error;
+}
 function gpRenderPaymentHistory(order){
  const el=document.getElementById('paymentHistory');if(!el)return;const rows=Array.isArray(order?.payments)?order.payments:[];
  if(!rows.length){el.textContent=lang==='fr'?'Aucun paiement enregistré.':'No payments recorded.';return}
@@ -774,25 +819,25 @@ function gpRenderPaymentHistory(order){
   return '<tr><td>'+esc(p.date||'')+'</td><td>'+esc(p.method||'')+'</td><td>'+esc(p.note||'')+'</td><td class="num">'+(amount<0?'-':'')+money(Math.abs(amount))+'</td><td><button class="secondary" onclick="gpPrintPaymentReceipt(\''+order.id+'\','+i+')">'+(lang==='fr'?'Reçu':'Receipt')+'</button> '+action+'</td></tr>';
  }).join('')+'</tbody></table></div>';
 }
-function gpReversePayment(orderId,index){
+async function gpReversePayment(orderId,index){
  const o=db.orders.find(x=>x.id===orderId),p=o?.payments?.[index];if(!o||!p)return;
  if(p.opening||p.reversalOf||Number(p.amount)<=0){alert(lang==='fr'?'Cette entrée ne peut pas être annulée.':'This ledger entry cannot be reversed.');return}
  if(cloudUser&&!['owner','admin','manager'].includes(cloudRole)){alert(lang==='fr'?'Seuls les propriétaires, administrateurs ou gestionnaires peuvent annuler un paiement.':'Only owners, admins or managers can reverse a payment.');return}
  if((o.payments||[]).some(x=>x.reversalOf===p.id)){alert(lang==='fr'?'Ce paiement est déjà annulé.':'This payment has already been reversed.');return}
- const reason=prompt(lang==='fr'?'Motif obligatoire de l’annulation :':'Required reason for reversal:','');
- if(reason===null)return;
+ const reason=prompt(lang==='fr'?'Motif obligatoire de l’annulation :':'Required reason for reversal:','');if(reason===null)return;
  if(!reason.trim()){alert(lang==='fr'?'Un motif est obligatoire.':'A reason is required.');return}
  if(!confirm((lang==='fr'?'Confirmer l’annulation de ':'Confirm reversal of ')+money(p.amount)+'?\n'+(lang==='fr'?'Le paiement original restera dans l’historique.':'The original payment will remain in the ledger.')))return;
- const before=JSON.stringify(o),now=new Date().toISOString();
- o.payments=Array.isArray(o.payments)?o.payments.slice():[];
- o.payments.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),date:now,method:'Reversal / Annulation',note:reason.trim().slice(0,180),amount:-Math.abs(Number(p.amount)),reversalOf:p.id,reversedBy:cloudUser?.email||'Local user',createdAt:now});
+ const before=JSON.stringify(o),now=new Date().toISOString(),originalId=String(p.id||('legacy-'+orderId+'-'+index));p.id=originalId;
+ const reversal={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),date:now,method:'Reversal / Annulation',note:reason.trim().slice(0,180),amount:-Math.abs(Number(p.amount)),reversalOf:originalId,reversedBy:cloudUser?.email||'Local user',createdAt:now};
+ if(cloudUser&&cloudClient){try{await gpInsertCloudPaymentEntry(o,reversal,'reversal',originalId,p)}catch(e){alert((lang==='fr'?'Annulation non enregistrée dans le registre sécurisé : ':'Reversal was not saved to the secure ledger: ')+e.message);return}}
+ o.payments=Array.isArray(o.payments)?o.payments.slice():[];o.payments.push(reversal);
  const net=Math.round(o.payments.reduce((n,x)=>n+(Number(x.amount)||0),0)*100)/100;
  o.paid=Math.max(0,net);o.balance=Math.max(0,Math.round(((Number(o.total)||0)-o.paid)*100)/100);o.payment=o.paid<=0?'Unpaid':(o.balance<=0?'Paid':'Partially paid');o.updated=now;
  if(!persist()){Object.assign(o,JSON.parse(before));return}
  const paidField=document.getElementById('f-paid'),statusField=document.getElementById('f-payment');
  if(editingId===orderId){if(paidField)paidField.value=o.paid;if(statusField)statusField.value=o.payment;updateBalance();gpRenderPaymentHistory(o)}
  renderDashboard();if(typeof renderReceivables==='function')renderReceivables();
- toast(lang==='fr'?'Annulation enregistrée dans l’historique.':'Reversal recorded in the audit history.');
+ toast(lang==='fr'?'Annulation enregistrée dans l’historique sécurisé.':'Reversal recorded in the secure ledger.');
 }
 function gpRecordPayment(){
  if(!editingId){alert(lang==='fr'?'Enregistrez le bon de travail avant le paiement.':'Save the work order before recording a payment.');return}
@@ -805,17 +850,19 @@ function gpRecordPayment(){
  document.getElementById('gpPaymentModal').hidden=false;document.getElementById('gpPaymentAmount').focus();
 }
 window.gpClosePaymentModal=function(){const el=document.getElementById('gpPaymentModal');if(el)el.hidden=true};
-window.gpSubmitPayment=function(){
+window.gpSubmitPayment=async function(){
  const o=db.orders.find(x=>x.id===editingId);if(!o)return;
  const total=Number(o.total)||0,payments=Array.isArray(o.payments)?o.payments.slice():[];
- let paid=payments.reduce((n,p)=>n+(Number(p.amount)||0),0);
- if(!payments.length&&Number(o.paid)>0){payments.push({id:'opening-'+o.id,date:o.updated||o.created||new Date().toISOString(),method:'Previously recorded / Déjà payé',note:'Opening balance',amount:Number(o.paid),opening:true});paid=Number(o.paid)}
+ let paid=payments.reduce((n,p)=>n+(Number(p.amount)||0),0),openingEntry=null;
+ if(!payments.length&&Number(o.paid)>0){openingEntry={id:'opening-'+o.id,date:o.updated||o.created||new Date().toISOString(),method:'Previously recorded / Déjà payé',note:'Opening balance',amount:Number(o.paid),opening:true};payments.push(openingEntry);paid=Number(o.paid)}
  const balance=Math.max(0,Math.round((total-paid)*100)/100),amount=Math.round(Number(document.getElementById('gpPaymentAmount').value)*100)/100;
  const method=document.getElementById('gpPaymentMethod').value,note=document.getElementById('gpPaymentNote').value.trim().slice(0,180);
  if(!Number.isFinite(amount)||amount<=0||amount>balance+0.001){alert(lang==='fr'?'Entrez un montant valide qui ne dépasse pas le solde.':'Enter a valid amount that does not exceed the balance.');return}
- const now=new Date().toISOString();payments.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),date:now,method,note,amount});
- o.payments=payments;o.paid=Math.round((paid+amount)*100)/100;o.balance=Math.max(0,Math.round((total-o.paid)*100)/100);o.payment=o.balance<=0?'Paid':'Partially paid';o.updated=now;
- if(!persist())return;gpClosePaymentModal();document.getElementById('f-paid').value=o.paid;document.getElementById('f-payment').value=o.payment;updateBalance();gpRenderPaymentHistory(o);renderDashboard();if(typeof renderReceivables==='function')renderReceivables();toast(lang==='fr'?'Paiement enregistré.':'Payment recorded.');gpPrintPaymentReceipt(o.id,payments.length-1);
+ if(cloudUser&&!['owner','admin','manager','service_advisor'].includes(cloudRole)){alert(lang==='fr'?'Votre rôle ne permet pas d’enregistrer des paiements.':'Your role cannot record payments.');return}
+ const now=new Date().toISOString(),entry={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),date:now,method,note,amount};
+ if(cloudUser&&cloudClient){try{if(openingEntry)await gpInsertCloudPaymentEntry(o,openingEntry,'opening_balance');await gpInsertCloudPaymentEntry(o,entry,'payment')}catch(e){alert((lang==='fr'?'Paiement non enregistré dans le registre sécurisé : ':'Payment was not saved to the secure ledger: ')+e.message);return}}
+ payments.push(entry);o.payments=payments;o.paid=Math.round((paid+amount)*100)/100;o.balance=Math.max(0,Math.round((total-o.paid)*100)/100);o.payment=o.balance<=0?'Paid':'Partially paid';o.updated=now;
+ if(!persist())return;gpClosePaymentModal();document.getElementById('f-paid').value=o.paid;document.getElementById('f-payment').value=o.payment;updateBalance();gpRenderPaymentHistory(o);renderDashboard();if(typeof renderReceivables==='function')renderReceivables();toast(lang==='fr'?'Paiement enregistré dans le registre sécurisé.':'Payment recorded in the secure ledger.');gpPrintPaymentReceipt(o.id,payments.length-1);
 };
 function gpPrintPaymentReceipt(orderId,index){
  const o=db.orders.find(x=>x.id===orderId),p=o?.payments?.[index];if(!o||!p)return;
