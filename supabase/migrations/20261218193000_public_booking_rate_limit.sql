@@ -104,7 +104,7 @@ begin
         else private.booking_rate_limits.request_count + 1
       end,
       window_started_at = case
-        when private.booking_rate_limits.window_started_at <= now() - interval '1 hour' then 1
+        when private.booking_rate_limits.window_started_at <= now() - interval '1 hour' then now()
         else private.booking_rate_limits.window_started_at
       end,
       updated_at = now()
