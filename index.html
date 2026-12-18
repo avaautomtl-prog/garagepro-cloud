@@ -533,12 +533,53 @@ async function gpWriteTable(table,rows,allowDelete=true){
   if(stale.length){const removed=await cloudClient.from(table).delete().eq('org_id',cloudOrgId).in('id',stale);if(removed.error)throw removed.error;}
   if(!rows.length&&(existing.data||[]).length){const removed=await cloudClient.from(table).delete().eq('org_id',cloudOrgId);if(removed.error)throw removed.error;}
 }
+async function gpMigrateLegacyPayments(snapshot,workOrderRows){
+  if(!cloudClient||!cloudUser||!cloudOrgId)return;
+  const roleCanReverse=['owner','admin','manager'].includes(cloudRole);
+  const allowed=['owner','admin','manager','service_advisor'].includes(cloudRole);
+  if(!allowed)throw new Error('Your role cannot migrate payment history to the secure ledger.');
+  const orders=Array.isArray(snapshot.orders)?snapshot.orders:[];
+  const orderIds=new Map(orders.map((o,i)=>[o, String(workOrderRows[i]?.id||o.id||o.number||'')]));
+  const all=[];
+  for(const o of orders){
+    const workOrderId=orderIds.get(o);
+    const payments=Array.isArray(o.payments)?o.payments:[];
+    const hasReversals=payments.some(p=>p&&p.reversalOf);
+    if(hasReversals&&!roleCanReverse)throw new Error('A manager must sign in once to migrate this work order because its payment history contains reversals.');
+    const normalized=payments.filter(p=>p&&Number.isFinite(Number(p.amount))&&Number(p.amount)!==0).map((p,i)=>{
+      const id=String(p.id||('legacy-'+workOrderId+'-'+i));
+      return {org_id:cloudOrgId,id,work_order_id:workOrderId,entry_type:p.reversalOf?'reversal':(p.opening?'opening_balance':'payment'),amount:Number(p.amount),method:p.method||null,reference:p.reference||null,note:p.note||null,reversal_of:p.reversalOf?String(p.reversalOf):null,recorded_by:cloudUser.id,created_at:p.date||p.createdAt||new Date().toISOString()};
+    });
+    const originals=normalized.filter(p=>p.entry_type!=='reversal');
+    const reversals=normalized.filter(p=>p.entry_type==='reversal');
+    all.push(...originals,...reversals);
+  }
+  if(!all.length)return;
+  const existing=await cloudClient.from('payment_entries').select('id,work_order_id,amount,entry_type,reversal_of').eq('org_id',cloudOrgId);
+  if(existing.error)throw existing.error;
+  const byId=new Map((existing.data||[]).map(row=>[String(row.id),row]));
+  const pending=[];
+  for(const row of all){
+    const prior=byId.get(row.id);
+    if(prior){
+      if(String(prior.work_order_id)!==row.work_order_id||Number(prior.amount)!==row.amount||prior.entry_type!==row.entry_type||String(prior.reversal_of||'')!==String(row.reversal_of||''))throw new Error('Payment ID conflict detected ('+row.id+'). No existing ledger entry was changed.');
+      continue;
+    }
+    if(row.reversal_of&&!byId.has(row.reversal_of)&&!pending.some(x=>x.id===row.reversal_of))throw new Error('Cannot migrate reversal '+row.id+': its original payment '+row.reversal_of+' is missing.');
+    pending.push(row);
+    byId.set(row.id,row);
+  }
+  for(const row of pending){
+    const inserted=await cloudClient.from('payment_entries').insert(row);
+    if(inserted.error)throw inserted.error;
+  }
+}
 async function gpSaveRelational(snapshot){
   const rows=gpBuildRows(snapshot);
   const order=['customers','vehicles','work_orders','work_order_items','invoices','appointments','expenses','inventory_items','stock_movements','employees','time_entries','purchase_orders','purchase_order_items','maintenance_reminders','service_history','booking_requests','inspections','suppliers','garage_settings'];
   const managerOnly=new Set(['expenses','invoices','inventory_items','stock_movements','employees','purchase_orders','purchase_order_items','suppliers','garage_settings']);
   const canDelete=['owner','admin','manager'].includes(cloudRole);
-  for(const table of order){if(managerOnly.has(table)&&!canDelete)continue;await gpWriteTable(table,rows[table]||[],canDelete);}
+  for(const table of order){if(managerOnly.has(table)&&!canDelete)continue;await gpWriteTable(table,rows[table]||[],canDelete);if(table==='work_orders')await gpMigrateLegacyPayments(snapshot,rows.work_orders||[]);}
 }
 async function gpLoadRelational(){
   const tables=['work_orders','expenses','appointments','inventory_items','employees','stock_movements','time_entries','purchase_orders','maintenance_reminders','service_history','booking_requests','inspections'];
