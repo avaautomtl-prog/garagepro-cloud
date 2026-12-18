@@ -543,7 +543,12 @@ async function gpMigrateLegacyPayments(snapshot,workOrderRows){
   const all=[];
   for(const o of orders){
     const workOrderId=orderIds.get(o);
-    const payments=Array.isArray(o.payments)?o.payments:[];
+    const payments=Array.isArray(o.payments)?o.payments.slice():[];
+    const net=payments.reduce((sum,p)=>sum+(Number(p?.amount)||0),0);
+    const legacyGap=Math.round(((Number(o.paid)||0)-net)*100)/100;
+    if(legacyGap>0.009&&!payments.some(p=>p&&p.opening&&String(p.id).startsWith('opening-legacy-'))){
+      payments.push({id:'opening-legacy-'+workOrderId,date:o.updated||o.created||o.date||new Date().toISOString(),method:'Historical balance / Solde historique',note:'Imported legacy paid balance',amount:legacyGap,opening:true});
+    }
     const hasReversals=payments.some(p=>p&&p.reversalOf);
     if(hasReversals&&!roleCanReverse)throw new Error('A manager must sign in once to migrate this work order because its payment history contains reversals.');
     const normalized=payments.filter(p=>p&&Number.isFinite(Number(p.amount))&&Number(p.amount)!==0).map((p,i)=>{
@@ -729,6 +734,14 @@ function statusClass(s){if(['Completed','Picked up'].includes(s))return 'done';i
 function tableOrders(list){return `<div class="tablewrap"><table><thead><tr><th>${lang==='en'?'Work order':'Bon'}</th><th>${lang==='en'?'Date':'Date'}</th><th>${lang==='en'?'Customer':'Client'}</th><th>${lang==='en'?'Vehicle':'Véhicule'}</th><th>${lang==='en'?'Status':'Statut'}</th><th>${lang==='en'?'Total':'Total'}</th><th></th></tr></thead><tbody>${list.map(o=>`<tr><td><b>${esc(o.number)}</b><br><small>${esc(o.invoice||'')}</small></td><td>${esc(o.date)}${dueTag(o)}</td><td>${esc(o.customer)}</td><td>${esc([o.year,o.make,o.model].filter(Boolean).join(' '))}<br><small>${esc(o.plate)}</small></td><td><span class="badge ${statusClass(o.status)}">${esc(sL(o.status))}</span></td><td>${money(o.total)}</td><td><button class="secondary" onclick="editOrder('${esc(o.id)}')">${t('open')}</button></td></tr>`).join('')}</tbody></table></div>`}
 function expenseTotal(){return (db.expenses||[]).reduce((s,e)=>s+(Number(e.amount)||0),0)}
 function completedSales(){return db.orders.filter(o=>['Completed','Picked up'].includes(o.status)).reduce((s,o)=>s+(Number(o.total)||0),0)}
+function gpOrderPaid(order){
+ const entries=Array.isArray(order?.payments)?order.payments:[];
+ const ledgerNet=entries.reduce((sum,p)=>sum+(Number(p.amount)||0),0);
+ return Math.max(0,Math.round((entries.length?ledgerNet:Number(order?.paid)||0)*100)/100);
+}
+function gpOrderBalance(order){
+ return Math.max(0,Math.round(((Number(order?.total)||0)-gpOrderPaid(order))*100)/100);
+}
 function gpPaymentEntries(){
  const rows=[];
  (db.orders||[]).forEach(o=>{
@@ -741,9 +754,8 @@ function gpPaymentEntries(){
 }
 function renderReceivables(){
  const orders=(db.orders||[]).filter(o=>o.status!=='Cancelled').map(o=>{
-  const ledger=Array.isArray(o.payments)?o.payments.reduce((a,p)=>a+(Number(p.amount)||0),0):0;
-  const paid=Math.max(Number(o.paid)||0,ledger);
-  return {...o,_paid:paid,_balance:Math.max(0,Math.round(((Number(o.total)||0)-paid)*100)/100)};
+  const paid=gpOrderPaid(o);
+  return {...o,_paid:paid,_balance:gpOrderBalance(o)};
  }).filter(o=>o._balance>0.009);
  const today=new Date();today.setHours(0,0,0,0);
  const tomorrow=new Date(today);tomorrow.setDate(tomorrow.getDate()+1);
@@ -775,9 +787,8 @@ function renderReceivables(){
 }
 function exportReceivablesCSV(){
  const rows=(db.orders||[]).filter(o=>o.status!=='Cancelled').map(o=>{
-  const ledger=Array.isArray(o.payments)?o.payments.reduce((a,p)=>a+(Number(p.amount)||0),0):0;
-  const paid=Math.max(Number(o.paid)||0,ledger);
-  return {invoice:o.invoice||o.number,order:o.number,customer:o.customer,phone:o.phone,date:o.date,promised:o.promised,total:Number(o.total)||0,paid,balance:Math.max(0,(Number(o.total)||0)-paid)};
+  const paid=gpOrderPaid(o);
+  return {invoice:o.invoice||o.number,order:o.number,customer:o.customer,phone:o.phone,date:o.date,promised:o.promised,total:Number(o.total)||0,paid,balance:gpOrderBalance(o)};
  }).filter(o=>o.balance>0.009);
  const cols=['invoice','order','customer','phone','date','promised','total','paid','balance'];
  const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
@@ -790,12 +801,12 @@ function renderDashboard(){
   document.getElementById('statOpen').textContent=db.orders.filter(o=>!['Completed','Picked up','Cancelled'].includes(o.status)).length;
   document.getElementById('statCustomers').textContent=new Set(db.orders.map(o=>(o.customer||'').trim().toLowerCase()).filter(Boolean)).size;
   document.getElementById('statSales').textContent=money(db.orders.filter(o=>['Completed','Picked up'].includes(o.status)).reduce((s,o)=>s+(Number(o.total)||0),0));
-  const outstanding=db.orders.filter(o=>!['Cancelled'].includes(o.status)).reduce((s,o)=>s+Math.max(0,(Number(o.total)||0)-(Number(o.paid)||0)),0);
+  const outstanding=db.orders.filter(o=>!['Cancelled'].includes(o.status)).reduce((s,o)=>s+gpOrderBalance(o),0);
   const today=new Date(); today.setHours(0,0,0,0);
   const overdue=db.orders.filter(o=>o.promised && new Date(o.promised+'T00:00:00')<today && !['Picked up','Cancelled'].includes(o.status));
   document.getElementById('statOutstanding').textContent=money(outstanding);
   document.getElementById('statOverdue').textContent=overdue.length;document.getElementById('statExpenses').textContent=money(expenseTotal());document.getElementById('statNet').textContent=money(completedSales()-expenseTotal());document.getElementById('statOverdue').closest('.card').classList.toggle('alert',overdue.length>0);document.getElementById('statOutstanding').closest('.card').classList.toggle('money',outstanding>0);renderPipeline();
-  const attention=[...overdue,...db.orders.filter(o=>!['Cancelled','Picked up'].includes(o.status)&&(Number(o.total)||0)>(Number(o.paid)||0))];
+  const attention=[...overdue,...db.orders.filter(o=>!['Cancelled','Picked up'].includes(o.status)&&gpOrderBalance(o)>0.009)];
   const uniqueAttention=[...new Map(attention.map(o=>[o.id,o])).values()].slice(0,8);
   document.getElementById('attentionList').innerHTML=uniqueAttention.length
     ? tableOrders(uniqueAttention)
@@ -817,7 +828,7 @@ window.gpPrintCustomerStatement=function(name,phone){
  const orders=(db.orders||[]).filter(o=>String(o.customer||'').trim().toLowerCase()===key&&(!phoneKey||String(o.phone||'').replace(/\D/g,'')===phoneKey)&&o.status!=='Cancelled').sort((a,b)=>String(a.date||a.created||'').localeCompare(String(b.date||b.created||'')));
  if(!orders.length){alert(lang==='fr'?'Aucune facture trouvée pour ce client.':'No invoices found for this customer.');return}
  const tx=[];let invoiced=0,paid=0;
- orders.forEach(o=>{const total=Number(o.total)||0;invoiced+=total;tx.push({date:o.date||o.created||'',type:lang==='fr'?'Facture':'Invoice',ref:o.invoice||o.number,detail:[o.year,o.make,o.model,o.plate].filter(Boolean).join(' '),amount:total});(Array.isArray(o.payments)?o.payments:[]).forEach(p=>{const a=Number(p.amount)||0;if(!a)return;paid+=a;tx.push({date:p.date||'',type:p.reversalOf?(lang==='fr'?'Annulation':'Reversal'):(lang==='fr'?'Paiement':'Payment'),ref:o.invoice||o.number,detail:(p.method||'')+' '+(p.note||''),amount:-a})})});
+ orders.forEach(o=>{const total=Number(o.total)||0;invoiced+=total;tx.push({date:o.date||o.created||'',type:lang==='fr'?'Facture':'Invoice',ref:o.invoice||o.number,detail:[o.year,o.make,o.model,o.plate].filter(Boolean).join(' '),amount:total});(()=>{const entries=Array.isArray(o.payments)?o.payments:[];let net=0;entries.forEach(p=>{const a=Number(p.amount)||0;if(!a)return;net+=a;tx.push({date:p.date||'',type:p.reversalOf?(lang==='fr'?'Annulation':'Reversal'):(p.opening?(lang==='fr'?'Solde initial':'Opening balance'):(lang==='fr'?'Paiement':'Payment')),ref:o.invoice||o.number,detail:(p.method||'')+' '+(p.note||''),amount:-a})});const legacyGap=Math.max(0,Math.round(((Number(o.paid)||0)-net)*100)/100);if(legacyGap>0.009){paid+=legacyGap;tx.push({date:o.updated||o.created||o.date||'',type:lang==='fr'?'Solde initial':'Opening balance',ref:o.invoice||o.number,detail:lang==='fr'?'Montant payé historique':'Historical paid amount',amount:-legacyGap})}})()});
  tx.sort((a,b)=>String(a.date).localeCompare(String(b.date)));let run=0;const rows=tx.map(x=>{run+=x.amount;return '<tr><td>'+esc(x.date?new Date(x.date).toLocaleDateString(lang==='fr'?'fr-CA':'en-CA'):'—')+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.ref)+'</td><td>'+esc(x.detail)+'</td><td class="num">'+(x.amount<0?'-':'')+money(Math.abs(x.amount))+'</td><td class="num">'+money(run)+'</td></tr>'}).join('');
  const balance=Math.round((invoiced-paid)*100)/100,garage=db.settings||{},w=window.open('','_blank');if(!w){alert(lang==='fr'?'Autorisez les fenêtres contextuelles pour imprimer le relevé.':'Allow pop-ups to print the statement.');return}
  const title=lang==='fr'?'RELEVÉ DE COMPTE CLIENT':'CUSTOMER ACCOUNT STATEMENT';
