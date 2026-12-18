@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GaragePro Cloud v3.0 — Garage Management SaaS</title>
+<style>
+:root{--navy:#10283f;--navy2:#173d5c;--blue:#1675b8;--blue2:#eaf4fb;--ink:#172534;--muted:#68798a;--line:#dce5ec;--bg:#f3f6f9;--white:#fff;--green:#18734b;--amber:#9a5b08;--red:#a52b35;--shadow:0 8px 24px #10283f0a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #68b9f4;outline-offset:1px}
+header{background:linear-gradient(120deg,var(--navy),#1b4c70);color:white;padding:15px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:5;box-shadow:0 3px 14px #10283f20}
+.brand{font-size:24px;font-weight:900;letter-spacing:2px}.brand small{display:block;font-size:10px;letter-spacing:1.3px;color:#c9dce9;font-weight:600}
+.head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.head-pill{border:1px solid #ffffff55;border-radius:30px;padding:5px 10px;font-size:11px}
+.layout{display:grid;grid-template-columns:225px minmax(0,1fr);min-height:calc(100vh - 70px)}
+aside{background:var(--navy2);padding:18px 12px;color:white;display:flex;flex-direction:column;gap:5px}
+.navbtn{background:transparent;color:#d7e5ef;text-align:left;width:100%;padding:12px;border-radius:8px;font-weight:650}.navbtn:hover,.navbtn.active{background:#ffffff1b;color:white}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#91aec3;padding:16px 12px 5px}
+main{width:100%;max-width:1500px;margin:0 auto;padding:25px}
+h1{font-size:26px;line-height:1.2;margin:0 0 5px}h2{font-size:16px;margin:0 0 13px;color:#24465f}h3{font-size:14px;margin:0 0 10px}
+.sub{color:var(--muted);margin-bottom:18px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:18px 0}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--shadow)}.card{transition:transform .15s ease,box-shadow .15s ease}.card:hover{transform:translateY(-2px);box-shadow:0 12px 28px #10283f12}
+.card .k{color:var(--muted);font-size:12px}.card .v{font-size:26px;font-weight:850;margin-top:5px}.card .hint{font-size:11px;color:var(--muted);margin-top:3px}
+.panel{margin:15px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.primary{background:var(--blue);color:white}.secondary{background:white;border:1px solid var(--line);color:var(--ink)}.soft{background:var(--blue2);color:#145d91}.danger{background:#fff0f0;color:var(--red)}.success{background:#eaf6ef;color:var(--green)}.warning{background:#fff5e5;color:var(--amber)}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cbd6df;border-radius:7px;background:#fff;color:var(--ink);min-width:0}
+textarea{min-height:82px;resize:vertical}label{display:block;font-size:12px;font-weight:750;color:#526271;margin:0 0 5px}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.field{min-width:0}.spanall{grid-column:1/-1}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:#5d6b77;background:#f7f9fb;white-space:nowrap}td input,td select{padding:7px}
+.badge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:20px;background:#edf3f7;font-size:11px;font-weight:750;white-space:nowrap}.badge.open{background:#eaf4fb;color:#17618f}.badge.done{background:#eaf6ef;color:#18734b}.badge.wait{background:#fff5e5;color:#9a5b08}.badge.cancel{background:#fff0f0;color:#a52b35}
+.search{max-width:420px}.empty{padding:28px;text-align:center;color:var(--muted)}.totals{max-width:350px;margin:16px 0 0 auto}.totalrow{display:flex;justify-content:space-between;gap:12px;padding:7px 3px;border-bottom:1px solid var(--line)}.grand{font-size:20px;font-weight:850}
+small.note{display:block;color:var(--muted);font-size:11px;margin-top:8px}.hidden{display:none!important}
+#toast{position:fixed;bottom:18px;right:18px;background:#173b56;color:white;padding:12px 16px;border-radius:9px;display:none;box-shadow:0 5px 20px #0002;z-index:20}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:24px}
+.navbtn:focus-visible{outline:2px solid #8bcaff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:950px){.layout{grid-template-columns:1fr}aside{flex-direction:row;overflow-x:auto;padding:8px;position:sticky;top:70px;z-index:4}.navbtn{white-space:nowrap;width:auto}.nav-label{display:none}main{padding:16px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){header{padding:12px}.brand{font-size:20px}.head-pill{display:none}.formgrid{grid-template-columns:1fr 1fr}.cards{gap:8px}.card{padding:13px}.card .v{font-size:22px}.spanall{grid-column:1/-1}}
+@media print{header,aside,.toolbar,.no-print,footer,#toast{display:none!important}.layout{display:block}main{padding:0;max-width:none}.panel{border:0;box-shadow:none;padding:0}body{background:white}.print-only{display:block!important}}
+tbody tr:hover{background:#f6fafd}button{transition:background .15s,filter .15s}button:hover{filter:brightness(.95)}.primary:hover{background:#0f6199;filter:none}
+.late{color:var(--red);font-weight:700}.linkbtn{background:none;padding:0;color:var(--blue);font-weight:800;text-align:left;border-radius:3px}.linkbtn:hover{text-decoration:underline}
+.pipeline{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}.chip{background:white;border:1px solid var(--line);color:var(--ink);display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:30px;font-weight:650}.chip b{background:var(--blue2);color:#145d91;border-radius:20px;padding:1px 8px}.chip:hover{border-color:var(--blue)}
+details pre{font-size:12px;line-height:1.45}summary:hover{text-decoration:underline}.warnbox{background:#fff5e5;color:var(--amber);border:1px solid #f0d29c;border-radius:8px;padding:9px 12px;margin-top:12px;font-weight:650}
+.card.alert .v{color:var(--red)}.card.money .v{color:var(--amber)}
+
+.gp-stat{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.gp-stat span{background:#f3f7fa;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:12px}.gp-low{color:var(--red);font-weight:800}.gp-good{color:var(--green);font-weight:800}.gp-actions{display:flex;gap:5px;flex-wrap:wrap}.gp-actions button{padding:6px 9px;font-size:11px}.gp-mini{font-size:11px;color:var(--muted)}
+@media(max-width:600px){.gp-form{grid-template-columns:1fr 1fr}}
+
+.gp-public-wrap{max-width:720px;margin:32px auto;padding:28px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px rgba(20,40,70,.08);color:#172334}
+.gp-public-brand{font-size:12px;letter-spacing:2px;font-weight:900;color:#1b5b91}
+.gp-public-wrap h1{margin:10px 0 6px;font-size:28px}.gp-public-intro{color:#5c6877;line-height:1.5;margin:0 0 22px}
+.gp-public-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.gp-public-grid label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#263548}
+.gp-public-grid input,.gp-public-grid select,.gp-public-grid textarea{width:100%;min-height:42px;border:1px solid #cbd5e1;border-radius:7px;padding:10px;font:inherit;font-weight:400;background:#fff;color:#172334;box-sizing:border-box}
+.gp-public-full{grid-column:1/-1}.gp-public-submit{width:100%;margin-top:18px;background:#1766a5;color:#fff;border:0;border-radius:8px;padding:14px;font-size:15px;font-weight:800;cursor:pointer}
+#gpPublicResult{margin-top:14px;font-weight:700;line-height:1.5}.gp-public-foot{font-size:12px;color:#687586;line-height:1.5;margin-top:18px}
+.gp-public-honey{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+body.gp-public-mode{display:block!important;background:#f2f5f9!important;margin:0!important;padding:14px!important}
+body.gp-public-mode>header,body.gp-public-mode>.layout{display:none!important}
+body.gp-public-mode #gpPublicBookingPortal{display:block!important}
+@media(max-width:600px){.gp-public-wrap{margin:8px auto;padding:20px 16px}.gp-public-grid{grid-template-columns:1fr}.gp-public-full{grid-column:auto}.gp-public-wrap h1{font-size:24px}}
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<section id="gpPublicBookingPortal" class="hidden">
+  <div class="gp-public-wrap">
+    <div class="gp-public-brand">GARAGEPRO CLOUD</div>
+    <h1>Request an appointment</h1>
+    <p class="gp-public-intro">Tell us what your vehicle needs. This is an appointment request, not a confirmed booking. Our garage will contact you to confirm the date and time.</p>
+    <form id="gpPublicBookingForm">
+      <div class="gp-public-grid">
+        <label>Full name / Nom complet *<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label>
+        <label>Phone / Téléphone *<input name="phone" required type="tel" minlength="7" maxlength="30" autocomplete="tel"></label>
+        <label>Email / Courriel<input name="email" type="email" maxlength="254" autocomplete="email"></label>
+        <label>Preferred date / Date souhaitée *<input name="date" id="gpPublicDate" type="date" required></label>
+        <label>Preferred time / Période souhaitée
+          <select name="time"><option>Any time</option><option>Morning</option><option>Afternoon</option></select>
+        </label>
+        <label>Vehicle / Véhicule<input name="vehicle" maxlength="120" placeholder="Year, make and model"></label>
+        <label>Licence plate / Immatriculation<input name="plate" maxlength="30"></label>
+        <label>Service requested / Service demandé *
+          <select name="service" required>
+            <option value="">Choose a service / Choisir un service</option>
+            <option>General maintenance / Entretien général</option>
+            <option>Oil change / Changement d'huile</option>
+            <option>Brakes / Freins</option>
+            <option>Tires / Pneus</option>
+            <option>Diagnostics / Diagnostic</option>
+            <option>Engine or transmission / Moteur ou transmission</option>
+            <option>Other / Autre</option>
+          </select>
+        </label>
+        <label class="gp-public-full">Describe the concern / Décrivez le problème<textarea name="notes" rows="4" maxlength="2000" placeholder="Warning lights, noises, symptoms..."></textarea></label>
+        <label class="gp-public-honey">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <button class="gp-public-submit" id="gpPublicSubmit" type="submit">Send appointment request / Envoyer la demande</button>
+      <div id="gpPublicResult" role="status" aria-live="polite"></div>
+    </form>
+    <p class="gp-public-foot">By submitting, you agree that the garage may contact you about this request. Please do not include sensitive personal information.</p>
+  </div>
+</section>
+
+<header>
+  <div class="brand">GARAGEPRO CLOUD<small data-i18n="tagline">GARAGE MANAGEMENT • GESTION DE GARAGE</small></div>
+  <div class="head-actions"><span class="head-pill">QUEBEC • CAD</span><span id="cloudHeaderStatus" class="head-pill" role="status" aria-live="polite">Local • sign-in required</span><button class="secondary" onclick="toggleLanguage()" id="langBtn">FR / EN</button><button class="secondary" onclick="exportData()" data-i18n="backup">Export backup</button></div>
+</header>
+<div class="layout">
+<aside>
+  <div class="nav-label" data-i18n="menu">MENU</div>
+  <button class="navbtn active" data-page="dashboard" onclick="showPage('dashboard')">▦ <span data-i18n="dashboard">Dashboard</span></button>
+  <button class="navbtn" data-page="orders" onclick="showPage('orders')">▤ <span data-i18n="orders">Work orders</span></button>
+  <button class="navbtn" data-page="new" onclick="newOrder()">＋ <span data-i18n="newOrder">New work order</span></button>
+  <button class="navbtn" data-page="customers" onclick="showPage('customers')">♙ <span data-i18n="customers">Customers & vehicles</span></button>
+  <button class="navbtn" data-page="schedule" onclick="showPage('schedule')">▦ <span data-i18n="schedule">Scheduling</span></button>
+  <button class="navbtn" data-page="inventory" onclick="showPage('inventory')">▣ <span>Inventory / Inventaire</span></button>
+  <button class="navbtn" data-page="employees" onclick="showPage('employees')">♙ <span>Employees / Employés</span></button>
+  <button class="navbtn" data-page="advanced" onclick="showPage('advanced')">▤ <span>Advanced operations</span></button>
+  <button class="navbtn" data-page="maintenance" onclick="showPage('maintenance')">♧ <span>Maintenance CRM</span></button>
+  <button class="navbtn" data-page="booking" onclick="showPage('booking')">▣ <span>Booking requests</span></button>
+  <button class="navbtn" data-page="inspection" onclick="showPage('inspection')">✓ <span>Digital inspections</span></button>
+  <button class="navbtn" data-page="expenses" onclick="showPage('expenses')">＄ <span data-i18n="expenses">Expenses</span></button>
+  <button class="navbtn" data-page="reports" onclick="showPage('reports')">▥ <span data-i18n="reports">Reports</span></button>
+  <div class="nav-label" data-i18n="manage">MANAGE</div>
+  <button class="navbtn" data-page="settings" onclick="showPage('settings')">⚙ <span data-i18n="settings">Settings & backup</span></button>
+</aside>
+<main>
+<section id="page-dashboard">
+  <h1 data-i18n="dashboard">Dashboard</h1><div class="sub" data-i18n="overview">Garage overview / Aperçu du garage</div>
+  <div class="pipeline" id="pipeline"></div>
+  <div class="cards">
+    <div class="card"><div class="k" data-i18n="totalOrders">Total work orders</div><div class="v" id="statOrders">0</div><div class="hint" data-i18n="allRecords">All records</div></div>
+    <div class="card"><div class="k" data-i18n="openOrders">Open work orders</div><div class="v" id="statOpen">0</div><div class="hint" data-i18n="needsAttention">Needs attention</div></div>
+    <div class="card"><div class="k" data-i18n="customers">Customers</div><div class="v" id="statCustomers">0</div><div class="hint" data-i18n="uniqueCustomers">Unique customers</div></div>
+    <div class="card"><div class="k" data-i18n="sales">Completed sales (tax incl.)</div><div class="v" id="statSales">$0</div><div class="hint" data-i18n="completedPicked">Completed / picked up</div></div>
+    <div class="card"><div class="k">Outstanding balance</div><div class="v" id="statOutstanding">$0</div><div class="hint">Unpaid / partially paid invoices</div></div>
+    <div class="card"><div class="k">Overdue work orders</div><div class="v" id="statOverdue">0</div><div class="hint">Past promised date, not picked up</div></div>
+    <div class="card"><div class="k">Recorded expenses</div><div class="v" id="statExpenses">$0</div><div class="hint">Expenses entered in this app</div></div>
+    <div class="card money"><div class="k">Estimated operating result</div><div class="v" id="statNet">$0</div><div class="hint">Completed sales less recorded expenses</div></div>
+  </div>
+  <div class="panel"><div class="row"><h2>Needs attention</h2><span class="badge wait">Overdue / unpaid</span></div><div id="attentionList"></div></div>
+  <div class="panel"><div class="row"><h2 data-i18n="recentOrders">Recent work orders</h2><button class="primary" onclick="newOrder()" data-i18n="createOrder">＋ Create work order</button></div><div id="recent"></div></div>
+  <div class="panel"><h2 data-i18n="backupReminder">Data safety</h2><p data-i18n="backupMessage">Your records are stored in this browser. Export a backup regularly, especially before clearing browser data or changing devices.</p><button class="secondary" onclick="exportData()" data-i18n="downloadBackup">Download backup</button></div>
+</section>
+
+<section id="page-orders" class="hidden">
+  <div class="row"><div><h1 data-i18n="orders">Work orders</h1><div class="sub" data-i18n="searchEditPrint">Search, edit, duplicate and print work orders.</div></div><button class="primary" onclick="newOrder()" data-i18n="createOrder">＋ Create work order</button></div>
+  <div class="toolbar"><input class="search" id="orderSearch" placeholder="Search order, customer, plate, VIN..." oninput="renderOrders()"><select id="statusFilter" style="max-width:220px" onchange="renderOrders()"><option value="" data-i18n="allStatuses">All statuses</option><option>Open</option><option>In progress</option><option>Waiting for parts</option><option>Completed</option><option>Picked up</option><option>Cancelled</option></select></div>
+  <div class="toolbar"><button class="secondary" onclick="exportCSV()">Export work orders CSV</button><button class="secondary" onclick="exportData()">Download full JSON backup</button></div>
+  <div class="panel"><div id="ordersTable"></div></div>
+</section>
+
+<section id="page-new" class="hidden">
+  <div class="row"><div><h1 id="formTitle">New work order</h1><div class="sub" data-i18n="completeSave">Enter details, line items and customer approval.</div></div><span class="badge" id="formStatus">DRAFT</span></div>
+  <div class="panel">
+    <div class="formgrid">
+      <div class="field"><label data-i18n="orderNo">Work order #</label><input id="f-number" required></div>
+      <div class="field"><label data-i18n="orderDate">Order date</label><input id="f-date" type="date"></div>
+      <div class="field"><label data-i18n="status">Status</label><select id="f-status"><option>Open</option><option>In progress</option><option>Waiting for parts</option><option>Completed</option><option>Picked up</option><option>Cancelled</option></select></div>
+      <div class="field"><label data-i18n="customerName">Customer name *</label><input id="f-customer" list="customerOptions" required placeholder="Customer full name"></div>
+      <div class="field"><label data-i18n="phone">Phone</label><input id="f-phone" type="tel"></div>
+      <div class="field"><label data-i18n="email">Email</label><input id="f-email" type="email"></div>
+      <div class="field"><label data-i18n="year">Vehicle year</label><input id="f-year" inputmode="numeric" placeholder="2020"></div>
+      <div class="field"><label data-i18n="make">Make</label><input id="f-make" placeholder="Ford"></div>
+      <div class="field"><label data-i18n="model">Model</label><input id="f-model" placeholder="Transit"></div>
+      <div class="field"><label data-i18n="plate">Licence plate</label><input id="f-plate"></div>
+      <div class="field"><label data-i18n="vin">VIN / NIV</label><input id="f-vin" maxlength="17"></div>
+      <div class="field"><label data-i18n="odometer">Odometer (km)</label><input id="f-km" type="number" min="0"></div>
+      <div class="field"><label data-i18n="promised">Promised date</label><input id="f-promised" type="date"></div>
+      <div class="field"><label data-i18n="technician">Technician</label><input id="f-tech"></div>
+      <div class="field"><label data-i18n="fuel">Fuel level</label><select id="f-fuel"><option value="">Select</option><option>Empty</option><option>1/4</option><option>1/2</option><option>3/4</option><option>Full</option></select></div>
+      <div class="field spanall"><label data-i18n="concern">Customer concern / Problème signalé</label><textarea id="f-concern"></textarea></div>
+      <div class="field spanall"><label data-i18n="diagnosis">Inspection and diagnosis / Diagnostic</label><textarea id="f-diagnosis"></textarea></div>
+      <div class="field spanall"><label data-i18n="workPerformed">Work performed / Travaux effectués</label><textarea id="f-work"></textarea></div>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+    <div class="row"><h2 data-i18n="partsLabour">Parts and labour / Pièces et main-d'œuvre</h2><button class="secondary no-print" onclick="addItem()" data-i18n="addLine">＋ Add line</button></div>
+    <div class="tablewrap"><table><thead><tr><th data-i18n="description">Description</th><th data-i18n="type">Type</th><th data-i18n="qty">Qty</th><th data-i18n="unitPrice">Unit price</th><th data-i18n="lineTotal">Line total</th><th class="no-print"></th></tr></thead><tbody id="lineItems"></tbody></table></div>
+    <div class="totals">
+      <div class="totalrow"><span>Subtotal</span><strong id="v-sub">$0.00</strong></div>
+      <div class="totalrow"><span>GST / TPS (<span id="gstRateLabel">5%</span>)</span><strong id="v-gst">$0.00</strong></div>
+      <div class="totalrow"><span>QST / TVQ (<span id="qstRateLabel">9.975%</span>)</span><strong id="v-qst">$0.00</strong></div>
+      <div class="totalrow grand"><span>Total CAD</span><span id="v-total">$0.00</span></div>
+    </div>
+    <div id="estWarn" class="warnbox hidden" role="alert"></div>
+    <div class="formgrid" style="margin-top:20px">
+      <div class="field spanall"><label data-i18n="notes">Additional notes / Notes</label><textarea id="f-notes"></textarea></div>
+      <div class="field"><label data-i18n="estimate">Authorized estimate ($)</label><input id="f-authorized" type="number" step=".01" min="0"></div>
+      <div class="field"><label data-i18n="authorizationDate">Customer authorization date</label><input id="f-authdate" type="date"></div>
+      <div class="field"><label data-i18n="invoiceNo">Invoice number</label><input id="f-invoice"></div>
+      <div class="field"><label data-i18n="paymentStatus">Payment status</label><select id="f-payment"><option>Unpaid</option><option>Partially paid</option><option>Paid</option></select></div>
+      <div class="field"><label data-i18n="amountPaid">Amount paid ($)</label><input id="f-paid" type="number" step=".01" min="0" value="0"></div>
+      <div class="field"><label data-i18n="balanceDue">Balance due</label><input id="f-balance" readonly></div>
+    </div>
+    <div class="toolbar no-print"><button class="primary" onclick="saveOrder()" data-i18n="saveOrder">Save work order</button><button class="secondary" onclick="printOrder('work')" data-i18n="printWorkOrder">Print work order</button><button class="soft" onclick="printOrder('invoice')" data-i18n="printInvoice">Print invoice</button><button class="secondary" onclick="duplicateCurrent()" data-i18n="duplicate">Duplicate</button><button class="secondary" onclick="showPage('orders')" data-i18n="cancel">Cancel</button><button class="danger" id="deleteBtn" onclick="deleteCurrent()" data-i18n="delete">Delete</button></div>
+    <small class="note" data-i18n="taxDisclaimer">Tax settings are configurable. Confirm applicable tax treatment and rates with Revenu Québec or your accountant.</small>
+  </div>
+</section>
+
+<section id="page-customers" class="hidden">
+  <h1 data-i18n="customers">Customers & vehicles</h1><div class="sub" data-i18n="customersFromOrders">Customer directory generated from saved work orders.</div>
+  <div class="panel"><div class="toolbar"><input class="search" id="customerSearch" placeholder="Search name, phone, plate or VIN..." oninput="renderCustomers()"></div><div id="customersTable"></div></div>
+</section>
+
+<section id="page-schedule" class="hidden">
+  <div class="row"><div><h1 data-i18n="schedule">Scheduling</h1><div class="sub" data-i18n="scheduleSub">Book appointments and organize your shop day.</div></div></div>
+  <div class="cards">
+    <div class="card"><div class="k" data-i18n="appointmentsToday">Appointments today</div><div class="v" id="schedToday">0</div></div>
+    <div class="card"><div class="k" data-i18n="appointmentsOpen">Upcoming appointments</div><div class="v" id="schedUpcoming">0</div></div>
+    <div class="card"><div class="k" data-i18n="appointmentsDone">Completed appointments</div><div class="v" id="schedDone">0</div></div>
+  </div>
+  <div class="panel"><h2 data-i18n="newAppointment">New appointment</h2>
+    <div class="formgrid">
+      <div class="field"><label data-i18n="appointmentDate">Date *</label><input id="a-date" type="date"></div>
+      <div class="field"><label data-i18n="appointmentTime">Start time *</label><input id="a-time" type="time" value="09:00"></div>
+      <div class="field"><label data-i18n="duration">Duration</label><select id="a-duration"><option value="30">30 minutes</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option><option value="480">Full day</option></select></div>
+      <div class="field"><label data-i18n="customerName">Customer name *</label><input id="a-customer" list="appointmentCustomers" placeholder="Customer name"><datalist id="appointmentCustomers"></datalist></div>
+      <div class="field"><label data-i18n="phone">Phone</label><input id="a-phone" type="tel"></div>
+      <div class="field"><label data-i18n="vehicle">Vehicle</label><input id="a-vehicle" placeholder="Year / make / model / plate"></div>
+      <div class="field"><label data-i18n="technician">Technician</label><input id="a-tech" list="gpTechList" placeholder="Technician"><datalist id="gpTechList"></datalist></div>
+      <div class="field"><label data-i18n="bay">Bay / lift</label><input id="a-bay" placeholder="Bay 1"></div>
+      <div class="field"><label data-i18n="linkedOrder">Work order (optional)</label><input id="a-order" list="appointmentOrders" placeholder="AVA-00001"><datalist id="appointmentOrders"></datalist></div>
+      <div class="field spanall"><label data-i18n="appointmentNotes">Service / notes</label><textarea id="a-notes" placeholder="Oil change, diagnostics, tire service..."></textarea></div>
+    </div>
+    <div class="toolbar"><button class="primary" onclick="addAppointment()" data-i18n="saveAppointment">Save appointment</button><button class="secondary" onclick="clearAppointmentForm()" data-i18n="clear">Clear</button></div>
+  </div>
+  <div class="panel"><div class="row"><h2 data-i18n="dailySchedule">Daily schedule</h2><div class="toolbar"><button class="secondary" onclick="shiftScheduleDate(-1)">‹</button><input id="scheduleDate" type="date" style="max-width:190px" onchange="renderSchedule()"><button class="secondary" onclick="shiftScheduleDate(1)">›</button><button class="soft" onclick="goScheduleToday()" data-i18n="today">Today</button></div></div><div id="scheduleTable"></div></div>
+  <small class="note" data-i18n="scheduleCloudNote">Appointments are saved with your garage records and sync through your connected GaragePro Cloud account.</small>
+</section>
+
+<section id="page-expenses" class="hidden">
+  <div class="row"><div><h1 data-i18n="expenses">Expenses</h1><div class="sub">Track parts purchases, rent, utilities, tools and other shop costs.</div></div></div>
+  <div class="panel"><h2>Add an expense</h2><div class="formgrid">
+    <div class="field"><label>Date</label><input id="e-date" type="date"></div>
+    <div class="field"><label>Category</label><select id="e-category"><option>Parts & supplies</option><option>Tools & equipment</option><option>Rent</option><option>Utilities</option><option>Payroll</option><option>Insurance</option><option>Marketing</option><option>Vehicle / fuel</option><option>Other</option></select></div>
+    <div class="field"><label>Amount before tax ($)</label><input id="e-amount" type="number" min="0" step=".01" placeholder="0.00"></div>
+    <div class="field"><label>Supplier / payee</label><input id="e-payee" placeholder="Supplier name"></div>
+    <div class="field"><label>Reference / receipt #</label><input id="e-ref"></div>
+    <div class="field"><label>Related work order (optional)</label><input id="e-order" list="orderOptions" placeholder="AVA-00001"></div>
+    <div class="field spanall"><label>Notes</label><textarea id="e-notes"></textarea></div>
+  </div><div class="toolbar"><button class="primary" onclick="addExpense()">Save expense</button><button class="secondary" onclick="clearExpenseForm()">Clear</button></div></div>
+  <div class="panel"><div class="row"><h2>Expense history</h2><input id="expenseSearch" class="search" placeholder="Search supplier, category, reference..." oninput="renderExpenses()"></div>
+    <div class="toolbar"><button class="secondary" onclick="exportExpensesCSV()">Export expenses CSV</button></div><div id="expensesTable"></div></div>
+</section>
+<section id="page-reports" class="hidden">
+  <h1 data-i18n="reports">Reports</h1><div class="sub">An operational overview of the records entered in AVA AUTO.</div>
+  <div class="cards">
+    <div class="card"><div class="k">Completed sales (tax incl.)</div><div class="v" id="reportSales">$0</div></div>
+    <div class="card"><div class="k">Sales before tax</div><div class="v" id="reportPreTax">$0</div></div>
+    <div class="card"><div class="k">Payments received</div><div class="v" id="reportPaid">$0</div></div>
+    <div class="card"><div class="k">Outstanding balances</div><div class="v" id="reportBalance">$0</div></div>
+    <div class="card"><div class="k">Recorded expenses</div><div class="v" id="reportExpenses">$0</div></div>
+    <div class="card"><div class="k">Estimated result</div><div class="v" id="reportNet">$0</div></div>
+  </div>
+  <div class="panel"><h2>Sales by work-order status</h2><div id="statusReport"></div></div>
+  <div class="panel"><h2>Expenses by category</h2><div id="categoryReport"></div></div>
+  <small class="note">Operational summary only, not a tax or accounting statement. It includes only entered records and excludes inventory valuation, payroll liabilities and income tax.</small>
+</section>
+<section id="page-inventory" class="hidden">
+  <h1>Inventory / Inventaire</h1><div class="sub">Track parts, supplies, suppliers, stock value and reorder alerts.</div>
+  <div class="cards">
+    <div class="card"><div class="k">Active SKUs</div><div class="v" id="gpSkuCount">0</div></div>
+    <div class="card"><div class="k">Units in stock</div><div class="v" id="gpUnits">0</div></div>
+    <div class="card"><div class="k">Inventory cost value</div><div class="v" id="gpStockValue">$0</div></div>
+    <div class="card alert"><div class="k">Low stock items</div><div class="v" id="gpLowCount">0</div></div>
+  </div>
+  <div class="panel"><h2>Add / Edit part</h2><input id="gpPartId" type="hidden"><div class="formgrid gp-form">
+    <div class="field"><label>SKU / Part number *</label><input id="gpSku" placeholder="FILTER-001"></div>
+    <div class="field"><label>Part name *</label><input id="gpPartName" placeholder="Oil filter"></div>
+    <div class="field"><label>Category</label><select id="gpCategory"><option>Maintenance</option><option>Brakes</option><option>Engine</option><option>Suspension</option><option>Electrical</option><option>Tires</option><option>Body</option><option>Shop supplies</option><option>Other</option></select></div>
+    <div class="field"><label>Supplier</label><input id="gpSupplier" list="gpSupplierList" placeholder="Supplier name"><datalist id="gpSupplierList"></datalist></div>
+    <div class="field"><label>Quantity on hand</label><input id="gpQty" type="number" min="0" step="1" value="0"></div>
+    <div class="field"><label>Reorder level</label><input id="gpReorder" type="number" min="0" step="1" value="2"></div>
+    <div class="field"><label>Unit cost ($)</label><input id="gpCost" type="number" min="0" step=".01" value="0"></div>
+    <div class="field"><label>Retail price ($)</label><input id="gpPrice" type="number" min="0" step=".01" value="0"></div>
+    <div class="field"><label>Bin / shelf location</label><input id="gpBin" placeholder="A-01"></div>
+    <div class="field spanall"><label>Notes</label><input id="gpPartNotes" placeholder="Brand, fitment, compatible vehicles..."></div>
+  </div><div class="toolbar"><button class="primary" onclick="gpSavePart()">Save part</button><button class="secondary" onclick="gpClearPart()">Clear form</button></div></div>
+  <div class="panel"><div class="row"><h2>Parts catalogue</h2><input class="search" id="gpPartSearch" placeholder="Search SKU, part, category or supplier..." oninput="gpRenderInventory()"></div><div class="toolbar"><button class="secondary" onclick="gpExportInventory()">Export inventory CSV</button><button class="soft" onclick="gpShowLowStock()">Show low stock</button><button class="secondary" onclick="gpShowAllStock()">Show all</button><button class="secondary" onclick="gpExportReorderList()">Export reorder list</button></div><div id="gpInventoryTable"></div></div>
+  <div class="panel"><h2>Stock movement history</h2><div id="gpMovementTable"></div></div>
+</section>
+<section id="page-employees" class="hidden">
+  <h1>Employees / Employés</h1><div class="sub">Maintain your staff directory, assign technicians and record working hours.</div>
+  <div class="cards"><div class="card"><div class="k">Active employees</div><div class="v" id="gpEmployeeCount">0</div></div><div class="card"><div class="k">Clocked in now</div><div class="v" id="gpClockedIn">0</div></div><div class="card"><div class="k">Hours this week</div><div class="v" id="gpWeekHours">0.0</div></div></div>
+  <div class="panel"><h2>Add / Edit employee</h2><input id="gpEmployeeId" type="hidden"><div class="formgrid gp-form">
+    <div class="field"><label>Full name *</label><input id="gpEmpName" placeholder="Employee name"></div>
+    <div class="field"><label>Role</label><select id="gpEmpRole"><option value="technician">Technician / Technicien</option><option value="service_advisor">Service advisor / Conseiller</option><option value="manager">Manager / Gestionnaire</option><option value="parts">Parts specialist / Pièces</option><option value="admin">Administrator / Admin</option></select></div>
+    <div class="field"><label>Status</label><select id="gpEmpStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+    <div class="field"><label>Phone</label><input id="gpEmpPhone" type="tel"></div>
+    <div class="field"><label>Email</label><input id="gpEmpEmail" type="email"></div>
+    <div class="field"><label>Skills / Specialties</label><input id="gpEmpSkills" placeholder="Diagnostics, brakes, tires..."></div>
+    <div class="field"><label>Hourly cost rate ($/h)</label><input id="gpEmpRate" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field spanall"><label>Notes</label><textarea id="gpEmpNotes"></textarea></div>
+  </div><div class="toolbar"><button class="primary" onclick="gpSaveEmployee()">Save employee</button><button class="secondary" onclick="gpClearEmployee()">Clear form</button></div></div>
+  <div class="panel"><div class="row"><h2>Team directory</h2><input class="search" id="gpEmployeeSearch" placeholder="Search employees..." oninput="gpRenderEmployees()"></div><div id="gpEmployeeTable"></div></div>
+  <div class="panel"><h2>Time clock / Feuille de temps</h2><div class="formgrid"><div class="field"><label>Employee</label><select id="gpClockEmployee"></select></div><div class="field"><label>Work note / Job</label><input id="gpClockNote" placeholder="General repairs, diagnostics..."></div></div><div class="toolbar"><button class="success" onclick="gpClockIn()">Clock in</button><button class="warning" onclick="gpClockOut()">Clock out</button></div><div id="gpTimeTable"></div></div>
+  <div class="warnbox">Employee profiles and time entries are stored in this browser and included in backups. They are not separate authenticated staff logins, payroll calculations or legally certified timesheets. Cloud access permissions still depend on the connected account and database policies.</div>
+</section>
+<section id="page-advanced" class="hidden">
+  <h1>Advanced operations</h1><div class="sub">Supplier purchasing, stock receiving, labour cost estimates and technician productivity.</div>
+  <div class="cards">
+    <div class="card"><div class="k">Open purchase orders</div><div class="v" id="gpOpenPO">0</div></div>
+    <div class="card"><div class="k">Parts on purchase orders</div><div class="v" id="gpPOValue">$0</div></div>
+    <div class="card"><div class="k">Tracked labour hours</div><div class="v" id="gpLabourHours">0.0</div></div>
+    <div class="card"><div class="k">Estimated labour cost</div><div class="v" id="gpLabourCost">$0</div></div>
+  </div>
+  <div class="panel"><h2>Create supplier purchase order</h2>
+    <div class="formgrid gp-form">
+      <div class="field"><label>Supplier *</label><input id="gpPOsupplier" list="gpSupplierList" placeholder="Supplier name"></div>
+      <div class="field"><label>Part / SKU *</label><select id="gpPOpart"></select></div>
+      <div class="field"><label>Quantity *</label><input id="gpPOqty" type="number" min="1" step="1" value="1"></div>
+      <div class="field"><label>Unit cost ($)</label><input id="gpPOcost" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field"><label>Expected date</label><input id="gpPOdate" type="date"></div>
+      <div class="field"><label>Reference / note</label><input id="gpPOref" placeholder="Supplier reference"></div>
+    </div>
+    <div class="toolbar"><button class="primary" onclick="gpCreatePO()">Create purchase order</button></div>
+    <small class="note">Creating an order does not change stock. Use Receive to add delivered quantities to inventory.</small>
+  </div>
+  <div class="panel"><h2>Purchase order register</h2><div id="gpPOTable"></div></div>
+  <div class="panel"><h2>Technician productivity & labour cost</h2>
+    <div class="toolbar"><label>Report period <select id="gpLabourPeriod" onchange="gpRenderAdvanced()"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></label><button class="secondary" onclick="gpExportLabour()">Export labour CSV</button></div>
+    <div id="gpLabourTable"></div>
+    <small class="note">Labour cost is an estimate using the hourly rate saved on each employee profile. It is not payroll processing, statutory deductions, overtime validation or a certified timesheet.</small>
+  </div>
+  <div class="panel"><div class="row"><div><h2>Work-order profitability</h2><div class="sub">Estimate gross profit from work-order sales, inventory cost and time entries assigned to a work-order number.</div></div><div class="toolbar"><select id="gpProfitPeriod" onchange="gpRenderProfitability()"><option value="all">All dates</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select><button class="secondary" onclick="gpExportProfitability()">Export profit CSV</button></div></div><div class="cards"><div class="card"><div class="k">Sales before tax</div><div class="v" id="gpProfitSales">$0</div></div><div class="card"><div class="k">Estimated direct costs</div><div class="v" id="gpProfitCosts">$0</div></div><div class="card"><div class="k">Estimated gross profit</div><div class="v" id="gpProfitGross">$0</div></div><div class="card"><div class="k">Gross margin</div><div class="v" id="gpProfitMargin">0%</div></div></div><div id="gpProfitTable"></div><small class="note">Estimates only: parts cost is matched by exact inventory SKU or part name; labour cost uses closed time-clock entries whose job note contains the work-order number. Unmatched parts and unassigned labour are excluded, so actual profit may differ. This is not accounting or tax reporting.</small></div>
+  <div class="panel"><h2>Work-order parts deduction</h2>
+    <p>When a work order is first changed to Completed or Picked up, GaragePro checks its parts lines against inventory SKU or exact part name, deducts matching quantities once, and records the movement against the work-order number. Unmatched lines are left untouched.</p>
+    <div id="gpDeductionLog" class="empty">No automatic deductions recorded yet.</div>
+  </div>
+</section>
+<section id="page-maintenance" class="hidden">
+  <div class="row"><div><h1>Vehicle maintenance CRM</h1><div class="sub">Track upcoming service, customer follow-ups and vehicle service history.</div></div><button class="secondary" onclick="gpExportMaintenance()">Export reminders CSV</button></div>
+  <div class="cards"><div class="card"><div class="k">Open reminders</div><div class="v" id="gpRemOpen">0</div></div><div class="card alert"><div class="k">Overdue</div><div class="v" id="gpRemOverdue">0</div></div><div class="card"><div class="k">Due in 30 days</div><div class="v" id="gpRemSoon">0</div></div><div class="card"><div class="k">Completed services</div><div class="v" id="gpServiceDone">0</div></div></div>
+  <div class="panel"><h2>Create maintenance reminder</h2><div class="formgrid gp-form">
+    <div class="field"><label>Customer *</label><input id="gpRemCustomer" list="customerOptions" placeholder="Customer name"></div><div class="field"><label>Phone / email</label><input id="gpRemContact" placeholder="Contact details"></div>
+    <div class="field"><label>Vehicle</label><input id="gpRemVehicle" placeholder="Year make model"></div><div class="field"><label>Plate</label><input id="gpRemPlate" placeholder="Licence plate"></div>
+    <div class="field"><label>VIN</label><input id="gpRemVin" maxlength="17" placeholder="17-character VIN"></div><div class="field"><label>Service *</label><input id="gpRemService" placeholder="Oil change, brakes, tires..."></div>
+    <div class="field"><label>Due date</label><input id="gpRemDate" type="date"></div><div class="field"><label>Due odometer (km)</label><input id="gpRemKm" type="number" min="0" placeholder="e.g. 120000"></div>
+    <div class="field spanall"><label>Notes</label><textarea id="gpRemNotes" placeholder="Recommended work, parts, customer preference..."></textarea></div>
+  </div><div class="toolbar"><button class="primary" onclick="gpSaveReminder()">Save reminder</button><button class="secondary" onclick="gpClearReminder()">Clear</button></div><small class="note">Reminders are internal follow-up records. GaragePro does not send SMS or email automatically in this release.</small></div>
+  <div class="panel"><div class="row"><h2>Reminder register</h2><input id="gpRemSearch" class="search" placeholder="Search customer, vehicle, plate, VIN..." oninput="gpRenderMaintenance()"></div><div id="gpReminderTable"></div></div>
+  <div class="panel"><h2>Completed service history</h2><div id="gpServiceHistory"></div></div>
+</section>
+<section id="page-booking" class="hidden">
+  <div class="row"><div><h1>Customer booking requests</h1><div class="sub">Capture appointment requests, review them, and convert approved requests into shop appointments.</div></div><button class="secondary" onclick="gpExportBookings()">Export CSV</button></div>
+  <div class="cards"><div class="card"><div class="k">New requests</div><div class="v" id="gpBookingNew">0</div></div><div class="card"><div class="k">Approved</div><div class="v" id="gpBookingApproved">0</div></div><div class="card"><div class="k">Converted to schedule</div><div class="v" id="gpBookingConverted">0</div></div></div>
+  <div class="panel">
+    <h2>Online customer booking link</h2>
+    <p class="note">Share this link with customers so they can request an appointment from their phone. Requests arrive as <b>New</b> and are not confirmed until your staff approves them.</p>
+    <div class="toolbar"><button class="primary" onclick="gpGeneratePublicBookingLink()">Generate / refresh link</button><button class="secondary" onclick="gpCopyPublicBookingLink()">Copy link</button></div>
+    <input id="gpPublicBookingLink" class="search" readonly placeholder="Connect to your garage account, then generate your customer link">
+    <div id="gpPublicBookingHint" class="note">Your garage must be connected to Supabase. The app must also be hosted online before customers can open the link.</div>
+  </div>
+  <div class="panel"><h2>New booking request / Intake</h2><div class="formgrid gp-form">
+    <div class="field"><label>Customer name *</label><input id="gpBkName" placeholder="Full name"></div><div class="field"><label>Phone *</label><input id="gpBkPhone" type="tel" placeholder="514-555-0123"></div>
+    <div class="field"><label>Email</label><input id="gpBkEmail" type="email" placeholder="customer@email.com"></div><div class="field"><label>Preferred date *</label><input id="gpBkDate" type="date"></div>
+    <div class="field"><label>Preferred time</label><input id="gpBkTime" type="time"></div><div class="field"><label>Vehicle</label><input id="gpBkVehicle" placeholder="Year / make / model"></div>
+    <div class="field"><label>Licence plate</label><input id="gpBkPlate"></div><div class="field"><label>Service requested *</label><input id="gpBkService" placeholder="Brakes, maintenance, diagnosis..."></div>
+    <div class="field spanall"><label>Describe the concern</label><textarea id="gpBkNotes" placeholder="Symptoms, warning lights, preferred contact method..."></textarea></div>
+  </div><div class="toolbar"><button class="primary" onclick="gpSaveBooking()">Save request</button><button class="secondary" onclick="gpClearBooking()">Clear</button></div><small class="note">This is an internal booking-intake form, not a public internet booking page. A request is not a confirmed appointment until staff approve it.</small></div>
+  <div class="panel"><h2>Booking request register</h2><div id="gpBookingTable"></div></div>
+</section>
+<section id="page-inspection" class="hidden">
+  <div class="row"><div><h1>Digital vehicle inspections</h1><div class="sub">Record condition findings, recommendations, photos references and customer authorization status.</div></div><button class="secondary" onclick="gpExportInspections()">Export CSV</button></div>
+  <div class="cards"><div class="card"><div class="k">Inspections</div><div class="v" id="gpInspectionCount">0</div></div><div class="card alert"><div class="k">Safety / urgent findings</div><div class="v" id="gpInspectionUrgent">0</div></div><div class="card"><div class="k">Awaiting approval</div><div class="v" id="gpInspectionPending">0</div></div></div>
+  <div class="panel"><h2>New inspection</h2><div class="formgrid gp-form">
+    <div class="field"><label>Customer *</label><input id="gpInCustomer" list="customerOptions" placeholder="Customer name"></div><div class="field"><label>Vehicle *</label><input id="gpInVehicle" placeholder="Year / make / model"></div>
+    <div class="field"><label>Plate / VIN</label><input id="gpInId" placeholder="Plate or VIN"></div><div class="field"><label>Odometer (km)</label><input id="gpInKm" type="number" min="0"></div>
+    <div class="field"><label>Technician</label><input id="gpInTech" placeholder="Technician name"></div><div class="field"><label>Work order #</label><input id="gpInOrder" list="orderOptions" placeholder="Optional work order"></div>
+    <div class="field spanall"><label>Inspection findings *</label><textarea id="gpInFindings" rows="4" placeholder="Describe each checked item and condition. Example: Front brake pads 3 mm — replace soon."></textarea></div>
+    <div class="field"><label>Overall result</label><select id="gpInResult"><option>Pass</option><option>Attention required</option><option>Safety concern</option></select></div><div class="field"><label>Customer approval</label><select id="gpInApproval"><option>Pending</option><option>Approved</option><option>Declined</option></select></div>
+    <div class="field spanall"><label>Recommended work / estimate notes</label><textarea id="gpInRecommendations" placeholder="Recommended repairs, priority and estimate notes..."></textarea></div>
+    <div class="field spanall"><label>Photo references (optional)</label><input id="gpInPhotos" placeholder="Paste secure photo URLs or internal file references, separated by commas"></div>
+    <div class="field"><label>Customer name acknowledging inspection</label><input id="gpInAck" placeholder="Typed acknowledgement only"></div><div class="field"><label>Inspection date</label><input id="gpInDate" type="date"></div>
+  </div><div class="toolbar"><button class="primary" onclick="gpSaveInspection()">Save inspection</button><button class="secondary" onclick="gpClearInspection()">Clear</button></div><small class="note">Typed acknowledgement records a name only; it is not a verified electronic signature. Photo references are not uploaded or hosted by this form. Obtain approval before performing additional work.</small></div>
+  <div class="panel"><h2>Inspection history</h2><div class="sub">Generate a clean customer-facing inspection report for printing or saving as PDF.</div><div id="gpInspectionTable"></div></div>
+</section>
+<section id="page-settings" class="hidden">
+  <h1 data-i18n="settings">Settings & backup</h1><div class="sub" data-i18n="configure">Configure garage details, tax rates and backup your data.</div>
+  <div class="panel"><h2 data-i18n="garageInfo">Garage information</h2><div class="formgrid">
+    <div class="field"><label data-i18n="garageName">Garage name</label><input id="s-name" value="AVA AUTO"></div>
+    <div class="field"><label data-i18n="phone">Phone</label><input id="s-phone"></div>
+    <div class="field"><label data-i18n="email">Email</label><input id="s-email" type="email"></div>
+    <div class="field"><label>GST / TPS no.</label><input id="s-gstno" placeholder="123456789 RT0001"></div><div class="field"><label>QST / TVQ no.</label><input id="s-qstno" placeholder="1234567890 TQ0001"></div><div class="field spanall"><label data-i18n="address">Address</label><input id="s-address"></div>
+  </div><div class="toolbar"><button class="primary" onclick="saveSettings()" data-i18n="saveSettings">Save settings</button></div></div>
+  <div class="panel"><h2 data-i18n="taxSettings">Tax settings (%)</h2><div class="formgrid">
+    <div class="field"><label>GST / TPS</label><input id="s-gst" type="number" step=".001" min="0" max="100"></div>
+    <div class="field"><label>QST / TVQ</label><input id="s-qst" type="number" step=".001" min="0" max="100"></div>
+  </div><div class="toolbar"><button class="primary" onclick="saveTaxSettings()" data-i18n="saveTax">Save tax rates</button></div><small class="note" data-i18n="taxSettingsNote">Changing tax rates affects new calculations and printed documents. Verify current rates and tax rules.</small></div>
+  <div class="panel"><h2>Team access • Accès de l’équipe</h2>
+    <p>Each employee must first create their own GaragePro Cloud login. The garage owner can then add that registered email to this garage. Never share passwords.</p>
+    <div class="formgrid"><div class="field"><label>Registered employee email</label><input id="team-email" type="email" placeholder="employee@example.com"></div><div class="field"><label>Role</label><select id="team-role"><option value="technician">Technician</option><option value="service_advisor">Service advisor</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div></div>
+    <div class="toolbar"><button class="primary" onclick="addTeamMember()">Add team member</button><button class="secondary" onclick="loadTeam()">Refresh team</button></div><div id="team-list" class="empty">Sign in to manage your team.</div>
+    <small class="note">Role enforcement is applied by the database to garage data. This first release provides owner/admin/manager/technician membership records; fine-grained screen-level permissions can be expanded in the next release.</small>
+  </div>
+  <div class="panel"><h2>☁ Cloud sync • Multi-device access</h2>
+    <p>Records are saved on this device. After you sign in, GaragePro automatically syncs changes to your connected Supabase garage account. Use “Sync now” to request an immediate sync, and keep regular JSON backups as an extra safety copy.</p>
+    <div class="formgrid">
+      <div class="field spanall"><label>Supabase Project URL</label><input id="cloud-url" readonly></div>
+      <div class="field spanall"><label>Supabase publishable key</label><input id="cloud-key" type="password" autocomplete="off" readonly></div>
+      <div class="field"><label>Account email</label><input id="cloud-email" type="email" autocomplete="username"></div>
+      <div class="field"><label>Password</label><input id="cloud-password" type="password" autocomplete="current-password"></div>
+      <div class="field"><label>Account action</label><select id="cloud-action"><option value="signin">Sign in</option><option value="signup">Create account</option></select></div>
+    </div>
+    <div class="toolbar"><button class="primary" onclick="cloudConnect()">Connect / sign in</button><button class="secondary" onclick="cloudSave()">Sync now</button><button class="secondary" onclick="cloudLogout()">Sign out</button><span id="cloudStatus" class="badge">Local mode • cloud not configured</span></div>
+    <small class="note">Connected to your GaragePro Cloud Supabase project. Only the public publishable key is used in this browser; never place a service-role or secret key here.</small>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:750">Database setup SQL (run once in Supabase)</summary>
+      <pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7fa;padding:12px;border-radius:8px">Database foundation installed in the connected GaragePro Cloud Supabase project. Organization data is isolated by row-level security.</pre>
+    </details>
+    <div class="warnbox">Important: Cloud data is isolated by garage organization. Each staff member must use their own login and be added to the garage by its owner/admin. Database RLS controls organization access.</div>
+  </div>
+  <div class="panel"><h2 data-i18n="dataBackup">Data backup / restore</h2><p data-i18n="backupExplain">Records are saved locally and can optionally sync to your private Supabase account on other devices. Keep regular JSON backups.</p>
+    <div class="toolbar"><button class="primary" onclick="exportData()" data-i18n="downloadBackup">Download backup</button><label class="secondary" style="padding:10px 13px;border-radius:7px;cursor:pointer"><span data-i18n="importBackup">Import backup</span><input type="file" accept="application/json" onchange="importData(event)" hidden></label><button class="danger" onclick="clearAllData()" data-i18n="clearData">Clear all local data</button></div>
+  </div>
+</section>
+<footer>GaragePro Cloud v3.0 • Garage management • Keep customer information confidential.</footer>
+</main>
+</div>
+<datalist id="customerOptions"></datalist><datalist id="orderOptions"></datalist><div id="toast" role="status" aria-live="polite"></div>
+<script>
+const KEY='ava_auto_garage_v7', OLD_KEYS=['ava_auto_garage_v6','ava_auto_garage_v5','ava_auto_garage_v4','ava_auto_garage_v3','ava_auto_garage_v2'];
+const CLOUD_CONFIG_KEY='garagepro_cloud_config_v1';
+const GARAGEPRO_SUPABASE_URL='https://dfppzxfwqcbijlswymgp.supabase.co';
+const GARAGEPRO_SUPABASE_KEY='sb_publishable_jmtD-avakXWZj6hrBCCCGQ_YlOTEUqI';
+let cloudClient=null, cloudUser=null, cloudBusy=false, cloudOrgId=null, cloudRole=null, cloudSyncFailed=false;
+function cloudConfig(){try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{}')}catch(e){return {}}}
+function installCloudConfig(){const c={url:GARAGEPRO_SUPABASE_URL,key:GARAGEPRO_SUPABASE_KEY};localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(c));const u=document.getElementById('cloud-url'),k=document.getElementById('cloud-key');if(u)u.value=c.url;if(k)k.value=c.key;}
+function cloudStatus(message,kind=''){const el=document.getElementById('cloudStatus');if(el){el.textContent=message;el.className='badge '+kind}const head=document.getElementById('cloudHeaderStatus');if(head){head.textContent=message;head.title=message;head.style.borderColor=kind==='cancel'?'#ffb4b4':kind==='done'?'#9bd8b3':'#ffffff55'}}
+function initCloudClient(){
+  installCloudConfig();
+  const c=cloudConfig();
+  if(!c.url||!c.key||!window.supabase){cloudClient=null;return false}
+  try{cloudClient=window.supabase.createClient(c.url,c.key);return true}catch(e){cloudClient=null;return false}
+}
+async function cloudConnect(){
+  const url=document.getElementById('cloud-url').value.trim().replace(/\/$/,'');
+  const key=document.getElementById('cloud-key').value.trim();
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){alert('Enter your Supabase Project URL and publishable/anon key.');return}
+  localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify({url,key}));
+  if(!initCloudClient()){alert('Could not initialize cloud connection. Check your Supabase URL and key.');return}
+  cloudStatus('Connecting…','wait');
+  const email=document.getElementById('cloud-email').value.trim(),password=document.getElementById('cloud-password').value;
+  if(!email||!password){cloudStatus('Cloud configured — sign in to sync','wait');return}
+  const action=document.getElementById('cloud-action').value;
+  const result=action==='signup'?await cloudClient.auth.signUp({email,password}):await cloudClient.auth.signInWithPassword({email,password});
+  if(result.error){cloudStatus('Connection error','cancel');alert(result.error.message);return}
+  cloudUser=result.data.user;
+  if(action==='signup'&&!result.data.session){cloudStatus('Check your email to confirm signup','wait');return}
+  await cloudLoad();
+}
+// GaragePro Cloud v2: record-by-record relational sync.
+// garage_data remains available as a legacy import source; it is never overwritten here.
+let cloudSaveQueued=false;
+let cloudSaveRunning=false;
+const GP_ARRAY_TABLES={
+  orders:'work_orders', expenses:'expenses', appointments:'appointments',
+  inventory:'inventory_items', employees:'employees', stockMoves:'stock_movements',
+  timeEntries:'time_entries', purchaseOrders:'purchase_orders',
+  maintenanceReminders:'maintenance_reminders', serviceHistory:'service_history',
+  bookingRequests:'booking_requests', inspections:'inspections'
+};
+const gpId=(x,i)=>String((x&&((x.id!==undefined&&x.id!==null)?x.id:x.number))??i);
+const gpDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v):null;
+const gpKey=(prefix,value)=>prefix+':'+encodeURIComponent(String(value||'').trim().toLowerCase()).slice(0,220);
+function gpBuildRows(snapshot){
+  const arr=k=>Array.isArray(snapshot[k])?snapshot[k]:[];
+  const customers=new Map(),vehicles=new Map();
+  const customerFor=o=>{
+    const name=String(o.customer||o.name||'').trim(); if(!name)return null;
+    const identity=[name,o.phone||'',o.email||''].join('|'); const id=gpKey('customer',identity);
+    if(!customers.has(id))customers.set(id,{org_id:cloudOrgId,id,name,phone:o.phone||null,email:o.email||null,address:o.address||null,notes:null,record:{name,phone:o.phone||'',email:o.email||''},updated_at:new Date().toISOString(),updated_by:cloudUser.id});
+    return id;
+  };
+  const vehicleFor=(o,cid)=>{
+    const label=[o.vin||'',o.plate||'',o.year||'',o.make||'',o.model||''].join('|');
+    if(!label.replace(/\|/g,''))return null;
+    const id=gpKey('vehicle',(cid||'')+'|'+label);
+    if(!vehicles.has(id))vehicles.set(id,{org_id:cloudOrgId,id,customer_id:cid,year:o.year==null?null:String(o.year),make:o.make||null,model:o.model||null,plate:o.plate||null,vin:o.vin||null,odometer:Number.isFinite(Number(o.km))?Number(o.km):null,record:{year:o.year,make:o.make,model:o.model,plate:o.plate,vin:o.vin,km:o.km},updated_at:new Date().toISOString(),updated_by:cloudUser.id});
+    return id;
+  };
+  const orders=arr('orders');
+  const workOrders=orders.map((o,i)=>{const id=gpId(o,i),cid=customerFor(o),vid=vehicleFor(o,cid);return {org_id:cloudOrgId,id,number:o.number||null,customer_id:cid,vehicle_id:vid,status:o.status||null,order_date:gpDate(o.date),total:Number.isFinite(Number(o.total))?Number(o.total):null,record:o,updated_at:new Date().toISOString(),updated_by:cloudUser.id};});
+  const workOrderItems=orders.flatMap((o,i)=>(Array.isArray(o.items)?o.items:[]).map((item,j)=>({org_id:cloudOrgId,id:String(item.id||`${gpId(o,i)}:item:${j}`),work_order_id:gpId(o,i),position:j,description:item.desc||item.description||null,item_type:item.type||null,quantity:Number(item.qty)||0,unit_price:Number(item.price)||0,record:item})));
+  const invoices=orders.filter(o=>o.invoice||o.payment||Number(o.paid)>0).map((o,i)=>({org_id:cloudOrgId,id:'invoice:'+gpId(o,i),work_order_id:gpId(o,i),invoice_number:o.invoice||null,status:o.payment||null,total:Number(o.total)||null,amount_paid:Number(o.paid)||0,record:{invoice:o.invoice,payment:o.payment,paid:o.paid,total:o.total},updated_by:cloudUser.id}));
+  const simple=(key,extras=()=>({}))=>arr(key).map((x,i)=>({org_id:cloudOrgId,id:gpId(x,i),record:x,updated_at:new Date().toISOString(),updated_by:cloudUser.id,...extras(x,i)}));
+  const appointments=simple('appointments',(x)=>({appointment_date:gpDate(x.date),start_time:/^\d{2}:\d{2}/.test(x.time||'')?x.time:null,status:x.status||null}));
+  const expenses=simple('expenses',(x)=>({expense_date:gpDate(x.date),category:x.category||null,amount:Number(x.amount)||0}));
+  const inventory=simple('inventory',(x)=>({sku:x.sku||null,name:x.name||'',quantity:Number(x.qty??x.quantity)||0,unit_cost:Number(x.cost)||0,unit_price:Number(x.price)||0}));
+  const employees=simple('employees',(x)=>({name:x.name||'',email:x.email||null,role:x.role||null,active:x.active!==false}));
+  const stockMoves=simple('stockMoves',(x)=>({movement_type:x.type||x.action||null,quantity:Number(x.qty??x.quantity)||0}));
+  const timeEntries=simple('timeEntries',(x)=>({clock_in:x.in||null,clock_out:x.out||null}));
+  const purchaseOrders=simple('purchaseOrders',(x)=>({supplier_name:x.supplier||x.supplierName||null,order_date:gpDate(x.date),status:x.status||null,total:Number(x.total)||0}));
+  const purchaseOrderItems=arr('purchaseOrders').flatMap((o,i)=>(Array.isArray(o.items)?o.items:[]).map((item,j)=>({org_id:cloudOrgId,id:String(item.id||`${gpId(o,i)}:item:${j}`),purchase_order_id:gpId(o,i),position:j,record:item})));
+  const reminders=simple('maintenanceReminders',(x)=>({due_date:gpDate(x.dueDate),due_odometer:Number.isFinite(Number(x.dueKm))?Number(x.dueKm):null,status:x.status||null}));
+  const history=simple('serviceHistory',(x)=>({service_date:gpDate(x.completedAt||x.date),odometer:Number.isFinite(Number(x.odometer))?Number(x.odometer):null}));
+  const bookings=simple('bookingRequests',(x)=>({requested_date:gpDate(x.date),status:x.status||null}));
+  const inspections=simple('inspections',(x)=>({inspection_date:gpDate(x.date),result:x.result||null,approval:x.approval||null}));
+  const suppliersMap=new Map();
+  [...arr('inventory'),...arr('purchaseOrders')].forEach(x=>{const name=String(x.supplier||x.supplierName||'').trim();if(name){const id=gpKey('supplier',name);suppliersMap.set(id,{org_id:cloudOrgId,id,name,contact_name:null,phone:null,email:null,address:null,record:{name},updated_by:cloudUser.id});}});
+  return {customers:[...customers.values()],vehicles:[...vehicles.values()],work_orders:workOrders,work_order_items:workOrderItems,invoices,appointments,expenses,inventory_items:inventory,stock_movements:stockMoves,employees,time_entries:timeEntries,purchase_orders:purchaseOrders,purchase_order_items:purchaseOrderItems,maintenance_reminders:reminders,service_history:history,booking_requests:bookings,inspections,suppliers:[...suppliersMap.values()],garage_settings:[{org_id:cloudOrgId,id:'main',settings:snapshot.settings||{gst:5,qst:9.975},updated_at:new Date().toISOString(),updated_by:cloudUser.id}]};
+}
+async function gpWriteTable(table,rows){
+  const existing=await cloudClient.from(table).select('id').eq('org_id',cloudOrgId);
+  if(existing.error)throw existing.error;
+  const ids=rows.map(r=>String(r.id));
+  const stale=(existing.data||[]).map(r=>String(r.id)).filter(id=>!ids.includes(id));
+  if(rows.length){const saved=await cloudClient.from(table).upsert(rows,{onConflict:'org_id,id'});if(saved.error)throw saved.error;}
+  if(stale.length){const removed=await cloudClient.from(table).delete().eq('org_id',cloudOrgId).in('id',stale);if(removed.error)throw removed.error;}
+  if(!rows.length&&(existing.data||[]).length){const removed=await cloudClient.from(table).delete().eq('org_id',cloudOrgId);if(removed.error)throw removed.error;}
+}
+async function gpSaveRelational(snapshot){
+  const rows=gpBuildRows(snapshot);
+  const order=['customers','vehicles','work_orders','work_order_items','invoices','appointments','expenses','inventory_items','stock_movements','employees','time_entries','purchase_orders','purchase_order_items','maintenance_reminders','service_history','booking_requests','inspections','suppliers','garage_settings'];
+  const managerOnly=new Set(['expenses','invoices','inventory_items','stock_movements','employees','purchase_orders','purchase_order_items','suppliers','garage_settings']);
+  for(const table of order){if(managerOnly.has(table)&&!['owner','admin','manager'].includes(cloudRole))continue;await gpWriteTable(table,rows[table]||[]);}
+}
+async function gpLoadRelational(){
+  const tables=['work_orders','expenses','appointments','inventory_items','employees','stock_movements','time_entries','purchase_orders','maintenance_reminders','service_history','booking_requests','inspections'];
+  const results=await Promise.all(tables.map(table=>cloudClient.from(table).select('record').eq('org_id',cloudOrgId)));
+  const settingsResult=await cloudClient.from('garage_settings').select('settings').eq('org_id',cloudOrgId).eq('id','main').maybeSingle();
+  if(settingsResult.error)throw settingsResult.error;
+  for(let i=0;i<results.length;i++)if(results[i].error)throw results[i].error;
+  const loaded={orders:[],expenses:[],appointments:[],inventory:[],employees:[],stockMoves:[],timeEntries:[],purchaseOrders:[],maintenanceReminders:[],serviceHistory:[],bookingRequests:[],inspections:[],settings:{gst:5,qst:9.975}};
+  const keys=['orders','expenses','appointments','inventory','employees','stockMoves','timeEntries','purchaseOrders','maintenanceReminders','serviceHistory','bookingRequests','inspections'];
+  keys.forEach((key,i)=>{loaded[key]=(results[i].data||[]).map(r=>r.record||{});});
+  const settings=settingsResult.data?.settings;if(settings)loaded.settings={gst:5,qst:9.975,...settings};
+  const hasData=keys.some(k=>loaded[k].length>0);
+  return {loaded,hasData};
+}
+async function cloudLoad(){
+  if(!cloudClient||!cloudUser)return;
+  cloudStatus('Preparing your secure garage…','wait');
+  const orgResult=await cloudClient.rpc('ensure_garage_org',{p_name:(db.settings&&db.settings.name)||'My Garage'});
+  if(orgResult.error){cloudStatus('Database setup required','cancel');alert('Your login worked, but the multi-garage database could not be initialized.\n\n'+orgResult.error.message);return}
+  cloudOrgId=orgResult.data;
+  const membership=await cloudClient.from('garage_members').select('role').eq('org_id',cloudOrgId).eq('user_id',cloudUser.id).maybeSingle();
+  if(membership.error||!membership.data){cloudStatus('Garage access could not be verified','cancel');alert(membership.error?.message||'No membership found for this garage.');return}
+  cloudRole=membership.data.role;
+  try{
+    const {loaded:cloudDb,hasData}=await gpLoadRelational();
+    const dataKeys=Object.keys(GP_ARRAY_TABLES);
+    const hasLocal=dataKeys.some(k=>(db[k]||[]).length>0);
+    if(hasData){
+      if(hasLocal){
+        const mergeLocal=confirm('Cloud and this device both contain records.\n\nOK = merge this device into the cloud copy (cloud wins on duplicate IDs).\nCancel = use the cloud copy on this device and keep the local backup untouched.');
+        if(mergeLocal){const merge=(cloudRows,localRows)=>{const map=new Map();[...(localRows||[]),...(cloudRows||[])].forEach((x,i)=>map.set(String(x.id||x.number||JSON.stringify(x)),x));return [...map.values()]};dataKeys.forEach(k=>cloudDb[k]=merge(cloudDb[k],db[k]));db=cloudDb;persistLocalOnly();await cloudSave();}
+        else{db=cloudDb;persistLocalOnly();}
+      }else{db=cloudDb;persistLocalOnly();}
+    }else{
+      // One-time compatibility import from the old single-payload row, if present.
+      const legacy=await cloudClient.from('garage_data').select('payload').eq('org_id',cloudOrgId).maybeSingle();
+      if(legacy.error)throw legacy.error;
+      if(legacy.data?.payload){db={...db,...legacy.data.payload};}
+      await cloudSave();
+    }
+  }catch(e){cloudSyncFailed=true;cloudStatus('Cloud load failed','cancel');alert('Garage data could not be loaded safely. Your local copy has not been replaced.\n\n'+e.message);return;}
+  renderDashboard();renderOrders();renderCustomers();renderExpenses();renderReports();loadSettings();updateCustomerOptions();updateOrderOptions();
+  if(cloudSyncFailed) cloudStatus('Local saved • cloud sync failed','cancel');
+  else cloudStatus('Synced • '+cloudUser.email+' • '+cloudRole,'done');
+  await loadTeam();
+}
+function persistLocalOnly(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){return false}}
+async function cloudSave(){
+  if(!cloudClient||!cloudUser||!cloudOrgId)return;
+  if(cloudSaveRunning){cloudSaveQueued=true;return;}
+  cloudSaveRunning=true;cloudBusy=true;cloudStatus('Syncing garage…','wait');
+  try{
+    do{cloudSaveQueued=false;const snapshot=JSON.parse(JSON.stringify(db));await gpSaveRelational(snapshot);}while(cloudSaveQueued);
+    cloudSyncFailed=false;cloudStatus('Synced • '+cloudUser.email,'done');
+  }catch(e){cloudSyncFailed=true;cloudStatus('Local saved • cloud sync failed','cancel');console.error('Relational cloud sync failed',e)}
+  finally{cloudBusy=false;cloudSaveRunning=false;}
+}
+async function loadTeam(){
+  const el=document.getElementById('team-list');if(!el)return;
+  if(!cloudClient||!cloudUser||!cloudOrgId){el.textContent='Sign in to manage your team.';return}
+  const {data,error}=await cloudClient.rpc('list_garage_members',{p_org_id:cloudOrgId});
+  if(error){el.textContent='Could not load team: '+error.message;return}
+  el.innerHTML=(data||[]).length?'<div class="tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Joined</th></tr></thead><tbody>'+data.map(m=>'<tr><td>'+esc(m.email||'')+'</td><td>'+esc(m.role||'')+'</td><td>'+esc((m.created_at||'').slice(0,10))+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No team members yet.</div>';
+}
+async function addTeamMember(){
+  if(!cloudClient||!cloudOrgId){alert('Sign in to your garage first.');return}
+  if(!['owner','admin'].includes(cloudRole)){alert('Only the garage owner or an admin can add team members.');return}
+  const email=document.getElementById('team-email').value.trim().toLowerCase(),role=document.getElementById('team-role').value;
+  if(!email){alert('Enter the employee email address.');return}
+  const {error}=await cloudClient.rpc('add_garage_member',{p_org_id:cloudOrgId,p_email:email,p_role:role});
+  if(error){alert('Could not add member. Confirm that the employee has created an account and that you have owner/admin access.\n\n'+error.message);return}
+  document.getElementById('team-email').value='';await loadTeam();toast('Team member added.');
+}
+async function cloudLogout(){
+  if(cloudClient&&cloudUser){await cloudSave();await cloudClient.auth.signOut()}
+  cloudUser=null;cloudOrgId=null;cloudRole=null;cloudStatus('Signed out • local mode','');
+}
+function saveCloudConfigOnly(){
+  installCloudConfig();
+  if(initCloudClient()){
+    cloudClient.auth.getSession().then(async ({data,error})=>{
+      if(error){cloudStatus('Cloud session check failed','cancel');return;}
+      if(data.session){cloudUser=data.session.user;await cloudLoad();}
+      else cloudStatus('GaragePro Cloud connected • sign in to sync','wait');
+    });
+  }else cloudStatus('Cloud client unavailable • check internet connection','cancel');
+}
+
+const translations={
+en:{schedule:'Scheduling',scheduleSub:'Book appointments and organize your shop day.',appointmentsToday:'Appointments today',appointmentsOpen:'Upcoming appointments',appointmentsDone:'Completed appointments',newAppointment:'New appointment',appointmentDate:'Date *',appointmentTime:'Start time *',duration:'Duration',bay:'Bay / lift',linkedOrder:'Work order (optional)',appointmentNotes:'Service / notes',saveAppointment:'Save appointment',clear:'Clear',dailySchedule:'Daily schedule',today:'Today',scheduleCloudNote:'Appointments are saved with your garage records and sync through your connected GaragePro Cloud account.',noAppointments:'No appointments for this date.',appointmentStatus:'Status',scheduled:'Scheduled',arrived:'Arrived',inProgress:'In progress',completed:'Completed',noShow:'No show',deleteAppointment:'Delete',appointmentSaved:'Appointment saved.',appointmentRequired:'Enter an appointment date, start time and customer name.',appointmentDeleted:'Appointment deleted.',expenses:'Expenses',reports:'Reports',tagline:'GARAGE MANAGEMENT • GESTION DE GARAGE',backup:'Export backup',menu:'MENU',dashboard:'Dashboard',orders:'Work orders',newOrder:'New work order',customers:'Customers & vehicles',manage:'MANAGE',settings:'Settings & backup',overview:'Garage overview / Aperçu du garage',totalOrders:'Total work orders',allRecords:'All records',openOrders:'Open work orders',needsAttention:'Needs attention',uniqueCustomers:'Unique customers',sales:'Completed sales (tax incl.)',completedPicked:'Completed / picked up',recentOrders:'Recent work orders',createOrder:'＋ Create work order',backupReminder:'Data safety',backupMessage:'Your records are stored in this browser. Export a backup regularly, especially before clearing browser data or changing devices.',downloadBackup:'Download backup',searchEditPrint:'Search, edit, duplicate and print work orders.',allStatuses:'All statuses',completeSave:'Enter details, line items and customer approval.',orderNo:'Work order #',orderDate:'Order date',status:'Status',customerName:'Customer name *',phone:'Phone',email:'Email',year:'Vehicle year',make:'Make',model:'Model',plate:'Licence plate',vin:'VIN / NIV',odometer:'Odometer (km)',promised:'Promised date',technician:'Technician',fuel:'Fuel level',concern:'Customer concern / Problème signalé',diagnosis:'Inspection and diagnosis / Diagnostic',workPerformed:'Work performed / Travaux effectués',partsLabour:"Parts and labour / Pièces et main-d'œuvre",addLine:'＋ Add line',description:'Description',type:'Type',qty:'Qty',unitPrice:'Unit price',lineTotal:'Line total',notes:'Additional notes / Notes',estimate:'Authorized estimate ($)',authorizationDate:'Customer authorization date',invoiceNo:'Invoice number',paymentStatus:'Payment status',amountPaid:'Amount paid ($)',balanceDue:'Balance due',saveOrder:'Save work order',printWorkOrder:'Print work order',printInvoice:'Print invoice',duplicate:'Duplicate',cancel:'Cancel',delete:'Delete',taxDisclaimer:'Tax settings are configurable. Confirm applicable tax treatment and rates with Revenu Québec or your accountant.',customersFromOrders:'Customer directory generated from saved work orders.',configure:'Configure garage details, tax rates and backup your data.',garageInfo:'Garage information',garageName:'Garage name',address:'Address',saveSettings:'Save settings',taxSettings:'Tax settings (%)',saveTax:'Save tax rates',taxSettingsNote:'Changing tax rates affects new calculations and printed documents. Verify current rates and tax rules.',dataBackup:'Data backup / restore',backupExplain:'Records are saved locally and can optionally sync to your private Supabase account on other devices. Keep regular JSON backups.',importBackup:'Import backup',clearData:'Clear all local data',emptyOrders:'No work orders found.',emptyRecent:'No work orders yet. Create your first work order.',open:'Open',paid:'Paid',unpaid:'Unpaid',confirmDelete:'Permanently delete this work order?',enterCustomer:'Please enter a customer name.',enterNumber:'Please enter a work order number.',duplicateNumber:'That work order number already exists.',saved:'Work order saved.',deleted:'Work order deleted.',settingsSaved:'Settings saved.',taxSaved:'Tax rates saved.',backupImported:'Backup imported.',invalidBackup:'This is not a valid AVA AUTO backup.',confirmImport:'Replace local records with this backup? Export your current data first if needed.',confirmClear:'This permanently deletes all local AVA AUTO records. Export a backup first. Continue?',saveBeforePrint:'Save the work order before printing.',popupBlocked:'Allow pop-ups to print the document.',workOrder:'WORK ORDER / BON DE TRAVAIL',invoice:'INVOICE / FACTURE',customer:'Customer',vehicle:'Vehicle',date:'Date',km:'Odometer',customerConcern:'Customer concern',inspection:'Inspection / diagnosis',workAuthorized:'Work performed / authorized',subtotal:'Subtotal',gst:'GST / TPS',qst:'QST / TVQ',total:'TOTAL CAD',signature:'Customer signature / Signature du client',signatureDate:'Date',customerCopy:'CUSTOMER COPY / COPIE DU CLIENT',authorizationText:'I authorize the work described above up to the agreed estimate. Additional work requires my approval.',invoiceBalance:'Balance due',payment:'Payment status',statusLabel:'Status',customerListEmpty:'Customer records appear here after work orders are saved.'},
+fr:{schedule:'Rendez-vous',scheduleSub:'Planifiez les rendez-vous et organisez la journée du garage.',appointmentsToday:'Rendez-vous aujourd’hui',appointmentsOpen:'Rendez-vous à venir',appointmentsDone:'Rendez-vous terminés',newAppointment:'Nouveau rendez-vous',appointmentDate:'Date *',appointmentTime:'Heure de début *',duration:'Durée',bay:'Baie / pont élévateur',linkedOrder:'Bon de travail (facultatif)',appointmentNotes:'Service / notes',saveAppointment:'Enregistrer le rendez-vous',clear:'Effacer',dailySchedule:'Horaire quotidien',today:'Aujourd’hui',scheduleCloudNote:'Les rendez-vous sont enregistrés avec les dossiers du garage et synchronisés avec votre compte GaragePro Cloud connecté.',noAppointments:'Aucun rendez-vous pour cette date.',appointmentStatus:'Statut',scheduled:'Planifié',arrived:'Arrivé',inProgress:'En cours',completed:'Terminé',noShow:'Absent',deleteAppointment:'Supprimer',appointmentSaved:'Rendez-vous enregistré.',appointmentRequired:'Saisissez la date, l’heure et le nom du client.',appointmentDeleted:'Rendez-vous supprimé.',expenses:'Dépenses',reports:'Rapports',tagline:'GESTION DE GARAGE • GARAGE MANAGEMENT',backup:'Exporter la sauvegarde',menu:'MENU',dashboard:'Tableau de bord',orders:'Bons de travail',newOrder:'Nouveau bon de travail',customers:'Clients et véhicules',manage:'GESTION',settings:'Paramètres et sauvegarde',overview:'Aperçu du garage',totalOrders:'Total des bons',allRecords:'Tous les dossiers',openOrders:'Bons ouverts',needsAttention:'À suivre',uniqueCustomers:'Clients uniques',sales:'Ventes terminées (taxes incluses)',completedPicked:'Terminés / récupérés',recentOrders:'Bons récents',createOrder:'＋ Créer un bon',backupReminder:'Protection des données',backupMessage:'Vos dossiers sont enregistrés dans ce navigateur. Exportez régulièrement une sauvegarde, surtout avant d’effacer les données ou de changer d’appareil.',downloadBackup:'Télécharger la sauvegarde',searchEditPrint:'Rechercher, modifier, dupliquer et imprimer les bons.',allStatuses:'Tous les statuts',completeSave:'Saisissez les renseignements, les lignes et l’autorisation du client.',orderNo:'No de bon de travail',orderDate:'Date du bon',status:'Statut',customerName:'Nom du client *',phone:'Téléphone',email:'Courriel',year:'Année du véhicule',make:'Marque',model:'Modèle',plate:'Plaque',vin:'NIV / VIN',odometer:'Kilométrage (km)',promised:'Date promise',technician:'Technicien',fuel:'Niveau d’essence',concern:'Problème signalé par le client',diagnosis:'Inspection et diagnostic',workPerformed:'Travaux effectués',partsLabour:'Pièces et main-d’œuvre',addLine:'＋ Ajouter une ligne',description:'Description',type:'Type',qty:'Qté',unitPrice:'Prix unitaire',lineTotal:'Total ligne',notes:'Notes supplémentaires',estimate:'Estimation autorisée ($)',authorizationDate:'Date d’autorisation du client',invoiceNo:'No de facture',paymentStatus:'État du paiement',amountPaid:'Montant payé ($)',balanceDue:'Solde dû',saveOrder:'Enregistrer le bon',printWorkOrder:'Imprimer le bon',printInvoice:'Imprimer la facture',duplicate:'Dupliquer',cancel:'Annuler',delete:'Supprimer',taxDisclaimer:'Les taxes sont configurables. Vérifiez le traitement fiscal et les taux applicables auprès de Revenu Québec ou de votre comptable.',customersFromOrders:'Répertoire des clients créé à partir des bons enregistrés.',configure:'Configurez le garage, les taxes et les sauvegardes.',garageInfo:'Informations du garage',garageName:'Nom du garage',address:'Adresse',saveSettings:'Enregistrer les paramètres',taxSettings:'Paramètres de taxes (%)',saveTax:'Enregistrer les taux',taxSettingsNote:'Les changements de taux s’appliquent aux nouveaux calculs et documents imprimés. Vérifiez les taux et règles actuels.',dataBackup:'Sauvegarde / restauration',backupExplain:'Les données sont enregistrées uniquement dans ce navigateur. Elles ne se synchronisent pas entre appareils et ne fournissent pas de comptes sécurisés multi-utilisateurs.',importBackup:'Importer une sauvegarde',clearData:'Effacer toutes les données locales',emptyOrders:'Aucun bon de travail trouvé.',emptyRecent:'Aucun bon pour le moment. Créez votre premier bon.',open:'Ouvrir',paid:'Payé',unpaid:'Non payé',confirmDelete:'Supprimer définitivement ce bon de travail ?',enterCustomer:'Veuillez saisir le nom du client.',enterNumber:'Veuillez saisir un numéro de bon.',duplicateNumber:'Ce numéro de bon existe déjà.',saved:'Bon de travail enregistré.',deleted:'Bon supprimé.',settingsSaved:'Paramètres enregistrés.',taxSaved:'Taux de taxes enregistrés.',backupImported:'Sauvegarde importée.',invalidBackup:'Cette sauvegarde AVA AUTO est invalide.',confirmImport:'Remplacer les données locales par cette sauvegarde ? Exportez d’abord vos données actuelles.',confirmClear:'Cette action supprime définitivement toutes les données AVA AUTO locales. Exportez une sauvegarde avant de continuer. Continuer ?',saveBeforePrint:'Enregistrez le bon avant l’impression.',popupBlocked:'Autorisez les fenêtres contextuelles pour imprimer.',workOrder:'BON DE TRAVAIL',invoice:'FACTURE',customer:'Client',vehicle:'Véhicule',date:'Date',km:'Kilométrage',customerConcern:'Problème signalé',inspection:'Inspection / diagnostic',workAuthorized:'Travaux effectués / autorisés',subtotal:'Sous-total',gst:'TPS',qst:'TVQ',total:'TOTAL CAD',signature:'Signature du client',signatureDate:'Date',customerCopy:'COPIE DU CLIENT',authorizationText:'J’autorise les travaux décrits jusqu’à l’estimation convenue. Tout travail supplémentaire nécessite mon approbation.',invoiceBalance:'Solde dû',payment:'État du paiement',statusLabel:'Statut',customerListEmpty:'Les clients apparaîtront ici après l’enregistrement de bons.'}
+};
+let lang=localStorage.getItem('ava_auto_lang')||'en';
+let db=loadDB(),editingId=null,draftItems=[];
+function loadDB(){try{let d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.orders))return {...d,orders:d.orders,expenses:Array.isArray(d.expenses)?d.expenses:[],appointments:Array.isArray(d.appointments)?d.appointments:[],inventory:Array.isArray(d.inventory)?d.inventory:[],employees:Array.isArray(d.employees)?d.employees:[],stockMoves:Array.isArray(d.stockMoves)?d.stockMoves:[],timeEntries:Array.isArray(d.timeEntries)?d.timeEntries:[],purchaseOrders:Array.isArray(d.purchaseOrders)?d.purchaseOrders:[],maintenanceReminders:Array.isArray(d.maintenanceReminders)?d.maintenanceReminders:[],serviceHistory:Array.isArray(d.serviceHistory)?d.serviceHistory:[],settings:{gst:5,qst:9.975,...(d.settings||{})}};for(const k of OLD_KEYS){let old=JSON.parse(localStorage.getItem(k));if(old&&Array.isArray(old.orders)){let migrated={orders:old.orders,expenses:Array.isArray(old.expenses)?old.expenses:[],appointments:Array.isArray(old.appointments)?old.appointments:[],settings:{gst:5,qst:9.975,...(old.settings||{})}};localStorage.setItem(KEY,JSON.stringify(migrated));return migrated}}}catch(e){}return {orders:[],expenses:[],appointments:[],inventory:[],employees:[],stockMoves:[],timeEntries:[],purchaseOrders:[],maintenanceReminders:[],serviceHistory:[],bookingRequests:[],inspections:[],settings:{gst:5,qst:9.975}}}
+function persist(){try{db.expenses=Array.isArray(db.expenses)?db.expenses:[];db.appointments=Array.isArray(db.appointments)?db.appointments:[];db.inventory=Array.isArray(db.inventory)?db.inventory:[];db.employees=Array.isArray(db.employees)?db.employees:[];db.stockMoves=Array.isArray(db.stockMoves)?db.stockMoves:[];db.timeEntries=Array.isArray(db.timeEntries)?db.timeEntries:[];db.purchaseOrders=Array.isArray(db.purchaseOrders)?db.purchaseOrders:[];db.maintenanceReminders=Array.isArray(db.maintenanceReminders)?db.maintenanceReminders:[];db.serviceHistory=Array.isArray(db.serviceHistory)?db.serviceHistory:[];db.bookingRequests=Array.isArray(db.bookingRequests)?db.bookingRequests:[];db.inspections=Array.isArray(db.inspections)?db.inspections:[];localStorage.setItem(KEY,JSON.stringify(db));if(cloudClient&&cloudUser&&cloudOrgId){clearTimeout(window.__avaCloudSaveTimer);window.__avaCloudSaveTimer=setTimeout(()=>cloudSave(),700)}return true}catch(e){alert('Could not save locally. Browser storage may be full or disabled. Export a backup and free space, then try again.');return false}}
+function t(k){return translations[lang][k]||translations.en[k]||k}
+function applyLanguage(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(el=>{let k=el.dataset.i18n;if(translations[lang][k])el.textContent=translations[lang][k]});document.getElementById('langBtn').textContent=lang==='en'?'FR / EN':'EN / FR';document.getElementById('orderSearch').placeholder=lang==='en'?'Search order, customer, plate, VIN...':'Rechercher bon, client, plaque, NIV...';document.getElementById('customerSearch').placeholder=lang==='en'?'Search name, phone, plate or VIN...':'Rechercher nom, téléphone, plaque ou NIV...';renderDashboard();if(!document.getElementById('page-orders').classList.contains('hidden'))renderOrders();if(!document.getElementById('page-customers').classList.contains('hidden'))renderCustomers();if(!document.getElementById('page-schedule').classList.contains('hidden'))renderSchedule()}
+function toggleLanguage(){lang=lang==='en'?'fr':'en';localStorage.setItem('ava_auto_lang',lang);applyLanguage()}
+function money(n){return new Intl.NumberFormat('fr-CA',{style:'currency',currency:'CAD'}).format(Number(n)||0)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(msg){let el=document.getElementById('toast');el.textContent=msg;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',2600)}
+let dirty=false;
+document.getElementById('page-new').addEventListener('input',()=>dirty=true);
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&!document.getElementById('page-new').classList.contains('hidden')){e.preventDefault();saveOrder()}});
+function showPage(p){if(p!=='new'&&dirty&&!document.getElementById('page-new').classList.contains('hidden')){if(!confirm(lang==='fr'?'Modifications non enregistrées. Quitter quand même ?':'You have unsaved changes. Leave without saving?'))return}dirty=false;document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='dashboard')renderDashboard();if(p==='orders')renderOrders();if(p==='customers')renderCustomers();if(p==='schedule'){initSchedule();renderSchedule()}if(p==='expenses'){renderExpenses();updateOrderOptions()}if(p==='reports')renderReports();if(p==='inventory')gpRenderInventory();if(p==='employees'){gpRenderEmployees();gpRenderTime()}if(p==='advanced')gpRenderAdvanced();if(p==='maintenance')gpRenderMaintenance();if(p==='settings')loadSettings()}
+function nextNumber(){let max=db.orders.reduce((m,o)=>Math.max(m,parseInt((o.number||'').replace(/\D/g,''))||0),0);return 'AVA-'+String(max+1).padStart(5,'0')}
+function clearForm(){document.querySelectorAll('#page-new input,#page-new textarea').forEach(el=>{if(el.id!=='f-paid')el.value=''});document.querySelectorAll('#page-new select').forEach(el=>el.selectedIndex=0);document.getElementById('f-status').value='Open';document.getElementById('f-paid').value='0'}
+function newOrder(){editingId=null;draftItems=[{desc:'',type:'Labour',qty:1,price:0}];clearForm();document.getElementById('f-number').value=nextNumber();document.getElementById('f-date').value=new Date().toLocaleDateString('en-CA');document.getElementById('formTitle').textContent=lang==='en'?'New work order':'Nouveau bon de travail';document.getElementById('formStatus').textContent='DRAFT';document.getElementById('deleteBtn').classList.add('hidden');renderItems();updateCustomerOptions();showPage('new')}
+const fields=['number','date','status','customer','phone','email','year','make','model','plate','vin','km','promised','tech','fuel','concern','diagnosis','work','notes','authorized','authdate','invoice','payment','paid'];
+function getForm(){let o={};fields.forEach(k=>o[k]=document.getElementById('f-'+k).value);o.items=draftItems.map(x=>({...x,qty:Number(x.qty)||0,price:Number(x.price)||0}));Object.assign(o,totals(o.items));o.paid=Number(o.paid)||0;o.balance=Math.max(0,o.total-o.paid);return o}
+function setForm(o){fields.forEach(k=>document.getElementById('f-'+k).value=o[k]??(k==='paid'?0:''));draftItems=(o.items||[]).map(x=>({...x}));if(!draftItems.length)draftItems=[{desc:'',type:'Labour',qty:1,price:0}];renderItems();document.getElementById('formTitle').textContent=(lang==='en'?'Edit work order ':'Modifier le bon ')+o.number;document.getElementById('formStatus').textContent=(o.status||'OPEN').toUpperCase();document.getElementById('deleteBtn').classList.remove('hidden');updateBalance()}
+function editOrder(id){let o=db.orders.find(x=>x.id===id);if(!o)return;editingId=id;setForm(o);showPage('new')}
+function addItem(){draftItems.push({desc:'',type:'Parts',qty:1,price:0});renderItems()}
+function renderItems(){let body=document.getElementById('lineItems');body.innerHTML=draftItems.map((x,i)=>`<tr><td><input value="${esc(x.desc)}" placeholder="${lang==='en'?'Description':'Description'}" oninput="draftItems[${i}].desc=this.value"></td><td><select onchange="draftItems[${i}].type=this.value"><option ${x.type==='Labour'?'selected':''}>Labour</option><option ${x.type==='Parts'?'selected':''}>Parts</option><option ${x.type==='Other'?'selected':''}>Other</option></select></td><td><input aria-label="Quantity" type="number" min="0" step=".1" value="${Number(x.qty)||0}" oninput="draftItems[${i}].qty=this.value;calcView()"></td><td><input aria-label="Unit price" type="number" min="0" step=".01" value="${Number(x.price)||0}" oninput="draftItems[${i}].price=this.value;calcView()"></td><td id="line-${i}">${money((Number(x.qty)||0)*(Number(x.price)||0))}</td><td class="no-print"><button class="danger" aria-label="Remove line" onclick="draftItems.splice(${i},1);renderItems()">×</button></td></tr>`).join('');calcView()}
+function rates(){return {gst:(Number(db.settings.gst??5)||0)/100,qst:(Number(db.settings.qst??9.975)||0)/100}}
+function totals(items){const c=n=>Math.round(n*100)/100;let subtotal=c(items.reduce((s,x)=>s+(Number(x.qty)||0)*(Number(x.price)||0),0)),r=rates(),gst=c(subtotal*r.gst),qst=c(subtotal*r.qst);return {subtotal,gst,qst,total:c(subtotal+gst+qst)}}
+function calcView(){draftItems.forEach((x,i)=>{let el=document.getElementById('line-'+i);if(el)el.textContent=money((Number(x.qty)||0)*(Number(x.price)||0))});let v=totals(draftItems);['subtotal','gst','qst','total'].forEach(k=>document.getElementById('v-'+(k==='subtotal'?'sub':k)).textContent=money(v[k]));document.getElementById('gstRateLabel').textContent=(Number(db.settings.gst??5))+'%';document.getElementById('qstRateLabel').textContent=(Number(db.settings.qst??9.975))+'%';updateBalance()}
+function updateBalance(){let tot=totals(draftItems).total,est=Number(document.getElementById('f-authorized').value)||0,w=document.getElementById('estWarn');if(est>0&&tot>est+0.005){w.textContent=(lang==='fr'?'Le total dépasse l’estimation autorisée de ':'Total is over the authorized estimate by ')+money(tot-est)+(lang==='fr'?'. Obtenez l’approbation du client.':'. Get the customer’s approval before continuing.');w.classList.remove('hidden')}else w.classList.add('hidden');let total=totals(draftItems).total,paid=Number(document.getElementById('f-paid').value)||0;document.getElementById('f-balance').value=money(Math.max(0,total-paid));if(paid>=total&&total>0)document.getElementById('f-payment').value='Paid';else if(paid>0)document.getElementById('f-payment').value='Partially paid';else document.getElementById('f-payment').value='Unpaid'}
+document.getElementById('f-paid').addEventListener('input',updateBalance);document.getElementById('f-authorized').addEventListener('input',updateBalance);
+function saveOrder(){let o=getForm();if(!o.customer.trim()){alert(t('enterCustomer'));return false}if(!o.number.trim()){alert(t('enterNumber'));return false}if(db.orders.some(x=>x.number===o.number&&x.id!==editingId)){alert(t('duplicateNumber'));return false}let previous=editingId?db.orders.find(x=>x.id===editingId):null;if(editingId){let i=db.orders.findIndex(x=>x.id===editingId);if(i>=0)db.orders[i]={...db.orders[i],...o,updated:new Date().toISOString()}}else{o.id=crypto.randomUUID?crypto.randomUUID():String(Date.now());o.created=new Date().toISOString();db.orders.unshift(o);editingId=o.id}let saved=db.orders.find(x=>x.id===editingId);if(saved&&['Completed','Picked up'].includes(saved.status)&&!saved.stockDeductedAt)gpDeductOrderParts(saved);if(!persist())return false;toast(t('saved'));document.getElementById('formStatus').textContent=o.status.toUpperCase();renderDashboard();dirty=false;return true}
+function deleteCurrent(){if(!editingId)return;if(!confirm(t('confirmDelete')))return;db.orders=db.orders.filter(x=>x.id!==editingId);persist();editingId=null;toast(t('deleted'));showPage('orders')}
+function duplicateCurrent(){let o=getForm();editingId=null;o.number=nextNumber();o.invoice='';o.payment='Unpaid';o.paid=0;clearForm();fields.forEach(k=>{if(document.getElementById('f-'+k))document.getElementById('f-'+k).value=o[k]??''});draftItems=o.items.map(x=>({...x}));document.getElementById('f-number').value=o.number;document.getElementById('formTitle').textContent=lang==='en'?'Duplicate work order':'Dupliquer le bon';document.getElementById('deleteBtn').classList.add('hidden');renderItems();toast(lang==='en'?'Draft duplicated. Save it as a new order.':'Brouillon dupliqué. Enregistrez-le comme nouveau bon.')}
+function statusClass(s){if(['Completed','Picked up'].includes(s))return 'done';if(s==='Cancelled')return 'cancel';if(s==='Waiting for parts')return 'wait';return 'open'}
+function tableOrders(list){return `<div class="tablewrap"><table><thead><tr><th>${lang==='en'?'Work order':'Bon'}</th><th>${lang==='en'?'Date':'Date'}</th><th>${lang==='en'?'Customer':'Client'}</th><th>${lang==='en'?'Vehicle':'Véhicule'}</th><th>${lang==='en'?'Status':'Statut'}</th><th>${lang==='en'?'Total':'Total'}</th><th></th></tr></thead><tbody>${list.map(o=>`<tr><td><b>${esc(o.number)}</b><br><small>${esc(o.invoice||'')}</small></td><td>${esc(o.date)}${dueTag(o)}</td><td>${esc(o.customer)}</td><td>${esc([o.year,o.make,o.model].filter(Boolean).join(' '))}<br><small>${esc(o.plate)}</small></td><td><span class="badge ${statusClass(o.status)}">${esc(sL(o.status))}</span></td><td>${money(o.total)}</td><td><button class="secondary" onclick="editOrder('${esc(o.id)}')">${t('open')}</button></td></tr>`).join('')}</tbody></table></div>`}
+function expenseTotal(){return (db.expenses||[]).reduce((s,e)=>s+(Number(e.amount)||0),0)}
+function completedSales(){return db.orders.filter(o=>['Completed','Picked up'].includes(o.status)).reduce((s,o)=>s+(Number(o.total)||0),0)}
+function renderDashboard(){
+  document.getElementById('statOrders').textContent=db.orders.length;
+  document.getElementById('statOpen').textContent=db.orders.filter(o=>!['Completed','Picked up','Cancelled'].includes(o.status)).length;
+  document.getElementById('statCustomers').textContent=new Set(db.orders.map(o=>(o.customer||'').trim().toLowerCase()).filter(Boolean)).size;
+  document.getElementById('statSales').textContent=money(db.orders.filter(o=>['Completed','Picked up'].includes(o.status)).reduce((s,o)=>s+(Number(o.total)||0),0));
+  const outstanding=db.orders.filter(o=>!['Cancelled'].includes(o.status)).reduce((s,o)=>s+Math.max(0,(Number(o.total)||0)-(Number(o.paid)||0)),0);
+  const today=new Date(); today.setHours(0,0,0,0);
+  const overdue=db.orders.filter(o=>o.promised && new Date(o.promised+'T00:00:00')<today && !['Picked up','Cancelled'].includes(o.status));
+  document.getElementById('statOutstanding').textContent=money(outstanding);
+  document.getElementById('statOverdue').textContent=overdue.length;document.getElementById('statExpenses').textContent=money(expenseTotal());document.getElementById('statNet').textContent=money(completedSales()-expenseTotal());document.getElementById('statOverdue').closest('.card').classList.toggle('alert',overdue.length>0);document.getElementById('statOutstanding').closest('.card').classList.toggle('money',outstanding>0);renderPipeline();
+  const attention=[...overdue,...db.orders.filter(o=>!['Cancelled','Picked up'].includes(o.status)&&(Number(o.total)||0)>(Number(o.paid)||0))];
+  const uniqueAttention=[...new Map(attention.map(o=>[o.id,o])).values()].slice(0,8);
+  document.getElementById('attentionList').innerHTML=uniqueAttention.length
+    ? tableOrders(uniqueAttention)
+    : '<div class="empty">No overdue jobs or outstanding balances. Nice work!</div>';
+  let recent=db.orders.slice(0,6);
+  document.getElementById('recent').innerHTML=recent.length?tableOrders(recent):`<div class="empty">${t('emptyRecent')}</div>`;
+}
+const STATUSES=['Open','In progress','Waiting for parts','Completed','Picked up','Cancelled'],FR={'Open':'Ouvert','In progress':'En cours','Waiting for parts':'En attente de pièces','Completed':'Terminé','Picked up':'Récupéré','Cancelled':'Annulé'};
+function sL(x){return lang==='fr'?(FR[x]||x):x}
+function renderPipeline(){document.getElementById('pipeline').innerHTML=STATUSES.map(x=>`<button class="chip" onclick="filterStatus('${x}')">${esc(sL(x))} <b>${db.orders.filter(o=>o.status===x).length}</b></button>`).join('')}
+function filterStatus(x){showPage('orders');document.getElementById('statusFilter').value=x;renderOrders()}
+function openCustomer(n){showPage('orders');document.getElementById('statusFilter').value='';document.getElementById('orderSearch').value=n;renderOrders()}
+function dueTag(o){if(!o.promised||['Picked up','Cancelled'].includes(o.status))return '';const d=new Date();d.setHours(0,0,0,0);const late=new Date(o.promised+'T00:00:00')<d;return `<br><small class="${late?'late':''}">${lang==='fr'?'Promis':'Due'} ${esc(o.promised)}${late?' ⚠':''}</small>`}
+function renderOrders(){let q=(document.getElementById('orderSearch').value||'').toLowerCase(),status=document.getElementById('statusFilter').value;let list=db.orders.filter(o=>[o.number,o.customer,o.plate,o.vin,o.make,o.model,o.phone,o.invoice].join(' ').toLowerCase().includes(q)&&(!status||o.status===status));document.getElementById('ordersTable').innerHTML=list.length?tableOrders(list):`<div class="empty">${t('emptyOrders')}</div>`}
+function customers(){let map=new Map();db.orders.forEach(o=>{let key=(o.customer||'').trim().toLowerCase();if(!key)return;if(!map.has(key))map.set(key,{name:o.customer,phone:o.phone,email:o.email,cars:new Map(),count:0});let c=map.get(key);c.count++;c.phone=c.phone||o.phone;c.email=c.email||o.email;c.cars.set((o.vin||o.plate||[o.year,o.make,o.model].join(' ')),[o.year,o.make,o.model,o.plate].filter(Boolean).join(' • '))});return [...map.values()]}
+function renderCustomers(){let q=(document.getElementById('customerSearch').value||'').toLowerCase();let list=customers().filter(c=>(c.name+' '+c.phone+' '+c.email+' '+[...c.cars.values()].join(' ')).toLowerCase().includes(q));document.getElementById('customersTable').innerHTML=list.length?`<div class="tablewrap"><table><thead><tr><th>${t('customer')}</th><th>${t('phone')}</th><th>${t('email')}</th><th>${lang==='en'?'Vehicles':'Véhicules'}</th><th>${lang==='en'?'Work orders':'Bons'}</th></tr></thead><tbody>${list.map(c=>`<tr><td><button class="linkbtn" onclick="openCustomer(this.dataset.n)" data-n="${esc(c.name)}">${esc(c.name)}</button></td><td>${esc(c.phone)}</td><td>${esc(c.email)}</td><td>${[...c.cars.values()].map(esc).join('<br>')}</td><td>${c.count}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${t('customerListEmpty')}</div>`}
+function updateCustomerOptions(){document.getElementById('customerOptions').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('')}
+function printOrder(mode='work'){const inv=document.getElementById('f-invoice');if(mode==='invoice'&&!inv.value.trim())inv.value=document.getElementById('f-number').value.replace(/^AVA-/,'FAC-');if(!saveOrder()||!editingId)return;let o=db.orders.find(x=>x.id===editingId);if(!o){alert(t('saveBeforePrint'));return}let w=window.open('','_blank');if(!w){alert(t('popupBlocked'));return}let tt=totals(o.items||[]),isInvoice=mode==='invoice',title=isInvoice?t('invoice'):t('workOrder'),garage=db.settings||{};w.document.write(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(o.number)}</title><style>body{font:13px Arial;margin:32px;color:#17212b}h1{margin:0;color:#153d5b}.muted{color:#667}h2{font-size:15px;border-bottom:1px solid #aaa;padding-bottom:5px;margin-top:22px}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.box{border:1px solid #ccc;padding:10px;min-height:45px;white-space:pre-wrap}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #ccc;padding:8px}.tot{margin-left:auto;width:270px}.tot p{display:flex;justify-content:space-between}.sign{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.sign div{border-top:1px solid #333;padding-top:6px}.foot{text-align:center;margin-top:28px;color:#666;font-size:11px}@media print{button{display:none}}</style>
+</head><body><h1>${esc(garage.name||'AVA AUTO')}</h1><div class="muted">${esc(garage.address||'')} ${esc(garage.phone||'')} ${esc(garage.email||'')}</div>${(garage.gstno||garage.qstno)?`<div class="muted">${garage.gstno?'TPS/GST: '+esc(garage.gstno):''} ${garage.qstno?'TVQ/QST: '+esc(garage.qstno):''}</div>`:''}<h2>${title}: ${esc(o.number)} ${isInvoice?' • '+esc(o.invoice||''):''}</h2><div class="grid"><div><b>${t('customer')}</b><br>${esc(o.customer)}<br>${esc(o.phone)}<br>${esc(o.email)}</div><div><b>${t('vehicle')}</b><br>${esc([o.year,o.make,o.model].filter(Boolean).join(' '))}<br>${esc(o.plate)}<br>VIN: ${esc(o.vin)}</div><div><b>${t('statusLabel')}</b><br>${esc(o.status)}<br>${t('date')}: ${esc(o.date)}<br>${t('km')}: ${esc(o.km)}</div></div><h2>${t('customerConcern')}</h2><div class="box">${esc(o.concern)}</div><h2>${t('inspection')}</h2><div class="box">${esc(o.diagnosis)}</div><h2>${t('workAuthorized')}</h2><div class="box">${esc(o.work)}</div><h2>${t('partsLabour')}</h2><table><tr><th>${t('description')}</th><th>${t('type')}</th><th>${t('qty')}</th><th>${t('unitPrice')}</th><th>${t('lineTotal')}</th></tr>${(o.items||[]).map(x=>`<tr><td>${esc(x.desc)}</td><td>${esc(x.type)}</td><td>${esc(x.qty)}</td><td>${money(x.price)}</td><td>${money((Number(x.qty)||0)*(Number(x.price)||0))}</td></tr>`).join('')}</table><div class="tot"><p><span>${t('subtotal')}</span><b>${money(tt.subtotal)}</b></p><p><span>${t('gst')}</span><b>${money(tt.gst)}</b></p><p><span>${t('qst')}</span><b>${money(tt.qst)}</b></p><p><b>${t('total')}</b><b>${money(tt.total)}</b></p>${isInvoice?`<p><span>${t('payment')}</span><b>${esc(o.payment||'Unpaid')}</b></p><p><span>${t('invoiceBalance')}</span><b>${money(Math.max(0,tt.total-(Number(o.paid)||0)))}</b></p>`:''}</div><h2>${t('notes')}</h2><div class="box">${esc(o.notes)}</div><p>${t('authorizationText')}</p><div class="sign"><div>${t('signature')}</div><div>${t('signatureDate')}</div></div><div class="foot">${t('customerCopy')}</div><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
+
+function localISODate(d=new Date()){const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)}
+function initSchedule(){const today=localISODate();if(!document.getElementById('scheduleDate').value)document.getElementById('scheduleDate').value=today;if(!document.getElementById('a-date').value)document.getElementById('a-date').value=today;document.getElementById('appointmentCustomers').innerHTML=customers().map(c=>`<option value="${esc(c.name)}">`).join('');document.getElementById('appointmentOrders').innerHTML=db.orders.map(o=>`<option value="${esc(o.number)}">`).join('')}
+function clearAppointmentForm(){['a-customer','a-phone','a-vehicle','a-tech','a-bay','a-order','a-notes'].forEach(id=>document.getElementById(id).value='');document.getElementById('a-date').value=document.getElementById('scheduleDate').value||localISODate();document.getElementById('a-time').value='09:00';document.getElementById('a-duration').value='60'}
+function addAppointment(){const date=document.getElementById('a-date').value,time=document.getElementById('a-time').value,customer=document.getElementById('a-customer').value.trim();if(!date||!time||!customer){alert(t('appointmentRequired'));return}const a={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),date,time,duration:Number(document.getElementById('a-duration').value)||60,customer,phone:document.getElementById('a-phone').value.trim(),vehicle:document.getElementById('a-vehicle').value.trim(),tech:document.getElementById('a-tech').value.trim(),bay:document.getElementById('a-bay').value.trim(),order:document.getElementById('a-order').value.trim(),notes:document.getElementById('a-notes').value.trim(),status:'Scheduled',created:new Date().toISOString()};db.appointments=db.appointments||[];db.appointments.push(a);if(!persist())return;document.getElementById('scheduleDate').value=date;initSchedule();renderSchedule();clearAppointmentForm();toast(t('appointmentSaved'))}
+function updateAppointmentStatus(id,status){const a=(db.appointments||[]).find(x=>x.id===id);if(!a)return;a.status=status;if(!persist())return;renderSchedule()}
+function deleteAppointment(id){if(!confirm(lang==='fr'?'Supprimer ce rendez-vous ?':'Delete this appointment?'))return;db.appointments=(db.appointments||[]).filter(a=>a.id!==id);if(!persist())return;renderSchedule();toast(t('appointmentDeleted'))}
+function shiftScheduleDate(days){const el=document.getElementById('scheduleDate'),d=new Date((el.value||localISODate())+'T12:00:00');d.setDate(d.getDate()+days);el.value=localISODate(d);renderSchedule()}
+function goScheduleToday(){document.getElementById('scheduleDate').value=localISODate();renderSchedule()}
+function renderSchedule(){const selected=document.getElementById('scheduleDate')?.value||localISODate(),all=db.appointments||[],list=all.filter(a=>a.date===selected).sort((a,b)=>(a.time||'').localeCompare(b.time||''));const today=localISODate();document.getElementById('schedToday').textContent=all.filter(a=>a.date===today&&a.status!=='Cancelled').length;document.getElementById('schedUpcoming').textContent=all.filter(a=>a.date>=today&&!['Completed','Cancelled','No show'].includes(a.status)).length;document.getElementById('schedDone').textContent=all.filter(a=>a.status==='Completed').length;const statusOptions=['Scheduled','Arrived','In progress','Completed','No show'];document.getElementById('scheduleTable').innerHTML=list.length?`<div class="tablewrap"><table><thead><tr><th>${lang==='fr'?'Heure':'Time'}</th><th>${t('customer')}</th><th>${t('vehicle')}</th><th>${t('technician')}</th><th>${t('bay')}</th><th>${lang==='fr'?'Service / bon':'Service / order'}</th><th>${t('appointmentStatus')}</th><th></th></tr></thead><tbody>${list.map(a=>`<tr><td><b>${esc(a.time)}</b><br><small>${Number(a.duration)||60} min</small></td><td>${esc(a.customer)}<br><small>${esc(a.phone)}</small></td><td>${esc(a.vehicle)}</td><td>${esc(a.tech)}</td><td>${esc(a.bay)}</td><td>${esc(a.notes)}${a.order?`<br><small>${esc(a.order)}</small>`:''}</td><td><select aria-label="${t('appointmentStatus')}" onchange="updateAppointmentStatus('${esc(a.id)}',this.value)">${statusOptions.map(st=>`<option ${a.status===st?'selected':''}>${st}</option>`).join('')}</select></td><td><button class="danger" onclick="deleteAppointment('${esc(a.id)}')">${t('deleteAppointment')}</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${t('noAppointments')}</div>`}
+
+function clearExpenseForm(){['e-amount','e-payee','e-ref','e-order','e-notes'].forEach(id=>document.getElementById(id).value='');document.getElementById('e-date').value=new Date().toLocaleDateString('en-CA');document.getElementById('e-category').selectedIndex=0}
+function addExpense(){
+ const amount=Number(document.getElementById('e-amount').value);if(!Number.isFinite(amount)||amount<=0){alert('Enter a valid expense amount.');return}
+ const e={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),date:document.getElementById('e-date').value||new Date().toLocaleDateString('en-CA'),category:document.getElementById('e-category').value,amount:Math.round(amount*100)/100,payee:document.getElementById('e-payee').value.trim(),ref:document.getElementById('e-ref').value.trim(),order:document.getElementById('e-order').value.trim(),notes:document.getElementById('e-notes').value.trim(),created:new Date().toISOString()};
+ db.expenses=db.expenses||[];db.expenses.unshift(e);if(!persist())return;clearExpenseForm();renderExpenses();renderDashboard();toast('Expense saved.');
+}
+function deleteExpense(id){if(!confirm('Delete this expense?'))return;db.expenses=(db.expenses||[]).filter(e=>e.id!==id);if(!persist())return;renderExpenses();renderDashboard();renderReports();toast('Expense deleted.')}
+function updateOrderOptions(){document.getElementById('orderOptions').innerHTML=db.orders.map(o=>`<option value="${esc(o.number)}">`).join('')}
+function renderExpenses(){
+ const q=(document.getElementById('expenseSearch')?.value||'').toLowerCase(),list=(db.expenses||[]).filter(e=>[e.date,e.category,e.payee,e.ref,e.order,e.notes].join(' ').toLowerCase().includes(q)),el=document.getElementById('expensesTable');if(!el)return;
+ el.innerHTML=list.length?`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Category</th><th>Supplier / payee</th><th>Reference</th><th>Work order</th><th>Amount</th><th></th></tr></thead><tbody>${list.map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.payee)}</td><td>${esc(e.ref)}</td><td>${esc(e.order)}</td><td>${money(e.amount)}</td><td><button class="danger" onclick="deleteExpense('${esc(e.id)}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No expenses recorded.</div>';
+}
+function exportExpensesCSV(){
+ const cols=['date','category','amount','payee','ref','order','notes'],quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[cols.join(','),...(db.expenses||[]).map(e=>cols.map(k=>quote(e[k])).join(','))],blob=new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='garagepro-expenses-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function renderReports(){
+ const orders=db.orders,done=orders.filter(o=>['Completed','Picked up'].includes(o.status)),sales=done.reduce((s,o)=>s+(Number(o.total)||0),0),pre=done.reduce((s,o)=>s+(Number(o.subtotal)||0),0),paid=orders.reduce((s,o)=>s+(Number(o.paid)||0),0),bal=orders.filter(o=>o.status!=='Cancelled').reduce((s,o)=>s+Math.max(0,(Number(o.total)||0)-(Number(o.paid)||0)),0),ex=expenseTotal();
+ [['reportSales',sales],['reportPreTax',pre],['reportPaid',paid],['reportBalance',bal],['reportExpenses',ex],['reportNet',sales-ex]].forEach(([id,v])=>document.getElementById(id).textContent=money(v));
+ const rows=STATUSES.map(s=>({s,n:orders.filter(o=>o.status===s).length,v:orders.filter(o=>o.status===s).reduce((a,o)=>a+(Number(o.total)||0),0)}));
+ document.getElementById('statusReport').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Status</th><th>Orders</th><th>Order value</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(sL(x.s))}</td><td>${x.n}</td><td>${money(x.v)}</td></tr>`).join('')}</tbody></table></div>`;
+ const cats=new Map();(db.expenses||[]).forEach(e=>cats.set(e.category,(cats.get(e.category)||0)+(Number(e.amount)||0)));
+ document.getElementById('categoryReport').innerHTML=cats.size?`<div class="tablewrap"><table><thead><tr><th>Category</th><th>Amount</th></tr></thead><tbody>${[...cats].sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${money(v)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No expenses recorded.</div>';
+}
+
+function saveSettings(){db.settings={...db.settings,name:document.getElementById('s-name').value,phone:document.getElementById('s-phone').value,gstno:document.getElementById('s-gstno').value,qstno:document.getElementById('s-qstno').value,email:document.getElementById('s-email').value,address:document.getElementById('s-address').value};persist();toast(t('settingsSaved'))}
+function saveTaxSettings(){let gst=Number(document.getElementById('s-gst').value),qst=Number(document.getElementById('s-qst').value);if(!Number.isFinite(gst)||!Number.isFinite(qst)||gst<0||qst<0||gst>100||qst>100){alert('Enter valid tax rates between 0 and 100.');return}db.settings.gst=gst;db.settings.qst=qst;persist();calcView();toast(t('taxSaved'))}
+function loadSettings(){let s=db.settings||{};['name','phone','email','address','gstno','qstno'].forEach(k=>document.getElementById('s-'+k).value=s[k]||(k==='name'?'AVA AUTO':''));document.getElementById('s-gst').value=s.gst??5;document.getElementById('s-qst').value=s.qst??9.975}
+function exportCSV(){
+  const cols=['number','date','status','customer','phone','email','year','make','model','plate','vin','km','promised','tech','concern','diagnosis','work','subtotal','gst','qst','total','authorized','invoice','payment','paid','balance'];
+  const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[cols.join(','),...db.orders.map(o=>cols.map(k=>quote(o[k])).join(','))];
+  const blob=new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='garagepro-work-orders-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function exportData(){let blob=new Blob([JSON.stringify({app:'GaragePro Cloud',version:2,exportedAt:new Date().toISOString(),...db},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='garagepro-cloud-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x||!Array.isArray(x.orders))throw Error('invalid');if(!confirm(t('confirmImport')))return;db={...x,orders:x.orders,expenses:Array.isArray(x.expenses)?x.expenses:[],appointments:Array.isArray(x.appointments)?x.appointments:[],inventory:Array.isArray(x.inventory)?x.inventory:[],employees:Array.isArray(x.employees)?x.employees:[],stockMoves:Array.isArray(x.stockMoves)?x.stockMoves:[],timeEntries:Array.isArray(x.timeEntries)?x.timeEntries:[],purchaseOrders:Array.isArray(x.purchaseOrders)?x.purchaseOrders:[],maintenanceReminders:Array.isArray(x.maintenanceReminders)?x.maintenanceReminders:[],serviceHistory:Array.isArray(x.serviceHistory)?x.serviceHistory:[],bookingRequests:Array.isArray(x.bookingRequests)?x.bookingRequests:[],inspections:Array.isArray(x.inspections)?x.inspections:[],settings:{gst:5,qst:9.975,...(x.settings||{})}};persist();toast(t('backupImported'));renderDashboard();updateCustomerOptions();loadSettings()}catch(err){alert(t('invalidBackup'))}finally{e.target.value=''}};r.readAsText(f)}
+function clearAllData(){if(!confirm(t('confirmClear')))return;localStorage.removeItem(KEY);db={orders:[],expenses:[],appointments:[],inventory:[],employees:[],stockMoves:[],timeEntries:[],purchaseOrders:[],maintenanceReminders:[],serviceHistory:[],bookingRequests:[],inspections:[],settings:{gst:5,qst:9.975}};persist();renderDashboard();updateCustomerOptions();loadSettings();toast(lang==='en'?'Local data cleared.':'Données locales effacées.')}
+document.getElementById('f-status').addEventListener('change',()=>{document.getElementById('formStatus').textContent=document.getElementById('f-status').value.toUpperCase()});
+renderDashboard();loadSettings();updateCustomerOptions();clearExpenseForm();updateOrderOptions();applyLanguage();installCloudConfig();cloudStatus('Local-first mode • cloud not activated','wait');
+</script>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id), arr=k=>Array.isArray(db[k])?db[k]:(db[k]=[]), id=()=>`gp_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
+let lowOnly=false;
+function save(){persist();gpRefreshStats()}
+function gpRefreshStats(){const parts=arr('inventory'),emps=arr('employees'),times=arr('timeEntries');const set=(k,v)=>{if($(k))$(k).textContent=v};set('gpSkuCount',parts.length);set('gpUnits',parts.reduce((a,p)=>a+(Number(p.qty)||0),0));set('gpStockValue',money(parts.reduce((a,p)=>a+(Number(p.qty)||0)*(Number(p.cost)||0),0)));set('gpLowCount',parts.filter(p=>(Number(p.qty)||0)<=(Number(p.reorder)||0)).length);set('gpEmployeeCount',emps.filter(e=>e.status==='active').length);set('gpClockedIn',times.filter(t=>!t.out).length);const week=Date.now()-7*86400000;const hours=times.filter(t=>t.out&&new Date(t.in).getTime()>=week).reduce((a,t)=>a+Math.max(0,(new Date(t.out)-new Date(t.in))/3600000),0);set('gpWeekHours',hours.toFixed(1))}
+window.gpClearPart=()=>{['gpPartId','gpSku','gpPartName','gpSupplier','gpQty','gpReorder','gpCost','gpPrice','gpBin','gpPartNotes'].forEach(k=>$(k).value='');$('gpQty').value=0;$('gpReorder').value=2;$('gpCost').value=0;$('gpPrice').value=0;$('gpCategory').selectedIndex=0};
+window.gpSavePart=()=>{const sku=$('gpSku').value.trim(),name=$('gpPartName').value.trim();if(!sku||!name){alert('Enter a SKU and part name.');return}const duplicate=arr('inventory').find(p=>p.sku.toLowerCase()===sku.toLowerCase()&&p.id!==$('gpPartId').value);if(duplicate){alert('That SKU already exists. Use a unique part number.');return}const old=arr('inventory').find(p=>p.id===$('gpPartId').value);const part={id:old?.id||id(),sku,name,category:$('gpCategory').value,supplier:$('gpSupplier').value.trim(),qty:Math.max(0,Number($('gpQty').value)||0),reorder:Math.max(0,Number($('gpReorder').value)||0),cost:Math.max(0,Number($('gpCost').value)||0),price:Math.max(0,Number($('gpPrice').value)||0),bin:$('gpBin').value.trim(),notes:$('gpPartNotes').value.trim(),updatedAt:new Date().toISOString()};if(old){const ix=arr('inventory').findIndex(p=>p.id===old.id);db.inventory[ix]=part;if(Number(old.qty)!==part.qty)gpMove(part.id,part.qty-Number(old.qty||0),'Manual quantity correction','')}else{db.inventory.push(part);gpMove(part.id,part.qty,'Opening stock','')}save();gpClearPart();gpRenderInventory();toast('Part saved.')};
+function gpMove(partId,delta,reason,order){arr('stockMoves').unshift({id:id(),partId,delta:Number(delta)||0,reason,order:order||'',date:new Date().toISOString()})}
+window.gpAdjustStock=pid=>{const p=arr('inventory').find(x=>x.id===pid);if(!p)return;const raw=prompt(`Stock adjustment for ${p.sku} — ${p.name}\nEnter quantity change (use - to remove):`,'1');if(raw===null)return;const d=Number(raw);if(!Number.isFinite(d)||!Number.isInteger(d)||Number(p.qty)+d<0){alert('Enter a whole number that does not make stock negative.');return}p.qty=Number(p.qty)+d;gpMove(pid,d,'Manual adjustment','');save();gpRenderInventory()};
+window.gpConsumePart=pid=>{const p=arr('inventory').find(x=>x.id===pid);if(!p)return;const raw=prompt(`Quantity of ${p.sku} to use (available: ${p.qty}):`,'1');if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<=0||n>Number(p.qty)){alert('Enter a valid whole quantity within available stock.');return}const order=prompt('Related work order number (optional):','')||'';p.qty=Number(p.qty)-n;gpMove(pid,-n,'Used on repair order',order);save();gpRenderInventory();toast('Stock usage recorded.')};
+window.gpEditPart=pid=>{const p=arr('inventory').find(x=>x.id===pid);if(!p)return;$('gpPartId').value=p.id;$('gpSku').value=p.sku;$('gpPartName').value=p.name;$('gpCategory').value=p.category;$('gpSupplier').value=p.supplier;$('gpQty').value=p.qty;$('gpReorder').value=p.reorder;$('gpCost').value=p.cost;$('gpPrice').value=p.price;$('gpBin').value=p.bin;$('gpPartNotes').value=p.notes;showPage('inventory');window.scrollTo({top:0,behavior:'smooth'})};
+window.gpDeletePart=pid=>{const p=arr('inventory').find(x=>x.id===pid);if(!p||!confirm(`Delete ${p.sku} — ${p.name}? Movement history will remain.`))return;db.inventory=db.inventory.filter(x=>x.id!==pid);save();gpRenderInventory()};
+window.gpShowLowStock=()=>{lowOnly=true;gpRenderInventory()};
+window.gpShowAllStock=()=>{lowOnly=false;gpRenderInventory()};
+window.gpRenderInventory=()=>{const q=($('gpPartSearch')?.value||'').toLowerCase();const rows=arr('inventory').filter(p=>(!lowOnly||(Number(p.qty)||0)<=(Number(p.reorder)||0))&&[p.sku,p.name,p.category,p.supplier,p.bin].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));const suppliers=[...new Set(arr('inventory').map(p=>p.supplier).filter(Boolean))];$('gpSupplierList').innerHTML=suppliers.map(x=>`<option value="${esc(x)}">`).join('');$('gpInventoryTable').innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>SKU</th><th>Part</th><th>Supplier</th><th>Qty</th><th>Reorder at</th><th>Cost</th><th>Retail</th><th>Location</th><th>Actions</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.sku)}</td><td>${esc(p.name)}<div class="gp-mini">${esc(p.category)}</div></td><td>${esc(p.supplier)}</td><td class="${Number(p.qty)<=Number(p.reorder)?'gp-low':'gp-good'}">${Number(p.qty)||0}${Number(p.qty)<=Number(p.reorder)?' • LOW':''}</td><td>${Number(p.reorder)||0}</td><td>${money(p.cost)}</td><td>${money(p.price)}</td><td>${esc(p.bin)}</td><td><div class="gp-actions"><button class="secondary" onclick="gpEditPart('${p.id}')">Edit</button><button class="soft" onclick="gpAdjustStock('${p.id}')">Adjust</button><button class="success" onclick="gpConsumePart('${p.id}')">Use</button><button class="danger" onclick="gpDeletePart('${p.id}')">Delete</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No parts found. Add your first inventory item above.</div>';const moves=arr('stockMoves').slice(0,40);$('gpMovementTable').innerHTML=moves.length?`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Part</th><th>Change</th><th>Reason</th><th>Work order</th><th>Report</th></tr></thead><tbody>${moves.map(m=>{const p=arr('inventory').find(x=>x.id===m.partId);return `<tr><td>${new Date(m.date).toLocaleString()}</td><td>${esc(p?.sku||'Deleted item')}</td><td class="${m.delta<0?'gp-low':'gp-good'}">${m.delta>0?'+':''}${m.delta}</td><td>${esc(m.reason)}</td><td>${esc(m.order)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No stock movements recorded yet.</div>';gpRefreshStats()};
+window.gpExportReorderList=()=>{const rows=arr('inventory').filter(p=>(Number(p.qty)||0)<=(Number(p.reorder)||0));const cols=['sku','name','supplier','qty','reorder','suggestedOrder'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols.join(','),...rows.map(p=>cols.map(k=>q(k==='suggestedOrder'?Math.max(1,(Number(p.reorder)||0)*2-(Number(p.qty)||0)):p[k])).join(','))].join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='garagepro-reorder-list-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+window.gpExportInventory=()=>{const cols=['sku','name','category','supplier','qty','reorder','cost','price','bin','notes'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols.join(','),...arr('inventory').map(p=>cols.map(k=>q(p[k])).join(','))].join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='garagepro-inventory-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+window.gpClearEmployee=()=>{['gpEmployeeId','gpEmpName','gpEmpPhone','gpEmpEmail','gpEmpSkills','gpEmpNotes','gpEmpRate'].forEach(k=>$(k).value='');$('gpEmpRole').value='technician';$('gpEmpStatus').value='active'};
+window.gpSaveEmployee=()=>{const name=$('gpEmpName').value.trim();if(!name){alert('Enter the employee name.');return}const old=arr('employees').find(e=>e.id===$('gpEmployeeId').value);const employee={id:old?.id||id(),name,role:$('gpEmpRole').value,status:$('gpEmpStatus').value,phone:$('gpEmpPhone').value.trim(),email:$('gpEmpEmail').value.trim(),skills:$('gpEmpSkills').value.trim(),hourlyRate:Number($('gpEmpRate').value)||0,notes:$('gpEmpNotes').value.trim(),createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};if(old)db.employees[db.employees.findIndex(e=>e.id===old.id)]=employee;else db.employees.push(employee);save();gpClearEmployee();gpRenderEmployees();toast('Employee saved.')};
+window.gpEditEmployee=eid=>{const e=arr('employees').find(x=>x.id===eid);if(!e)return;$('gpEmployeeId').value=e.id;$('gpEmpName').value=e.name;$('gpEmpRole').value=e.role;$('gpEmpStatus').value=e.status;$('gpEmpPhone').value=e.phone;$('gpEmpEmail').value=e.email;$('gpEmpSkills').value=e.skills;$('gpEmpRate').value=e.hourlyRate||0;$('gpEmpNotes').value=e.notes;showPage('employees');window.scrollTo({top:0,behavior:'smooth'})};
+window.gpDeleteEmployee=eid=>{const e=arr('employees').find(x=>x.id===eid);if(!e||!confirm(`Remove ${e.name} from the employee directory? Existing time entries remain.`))return;db.employees=db.employees.filter(x=>x.id!==eid);save();gpRenderEmployees()};
+window.gpRenderEmployees=()=>{const q=($('gpEmployeeSearch')?.value||'').toLowerCase();const rows=arr('employees').filter(e=>[e.name,e.role,e.email,e.phone,e.skills].join(' ').toLowerCase().includes(q));$('gpEmployeeTable').innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th>Phone / Email</th><th>Skills</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(e=>`<tr><td><b>${esc(e.name)}</b></td><td>${esc(e.role.replace('_',' '))}</td><td>${esc(e.phone)}<div class="gp-mini">${esc(e.email)}</div></td><td>${esc(e.skills)}</td><td>${esc(e.status)}</td><td><div class="gp-actions"><button class="secondary" onclick="gpEditEmployee('${e.id}')">Edit</button><button class="danger" onclick="gpDeleteEmployee('${e.id}')">Remove</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No employees added yet.</div>';const roster=arr('employees');$('gpClockEmployee').innerHTML=roster.map(e=>`<option value="${e.id}">${esc(e.name)}${e.status==='inactive'?' (inactive)':''}</option>`).join('');$('gpTechList').innerHTML=roster.filter(e=>e.status==='active'&&e.role==='technician').map(e=>`<option value="${esc(e.name)}">`).join('');gpRefreshStats()};
+window.gpClockIn=()=>{const eid=$('gpClockEmployee').value;if(!eid||!arr('employees').some(e=>e.id===eid&&e.status==='active')){alert('Select an active employee first.');return}if(arr('timeEntries').some(t=>t.employeeId===eid&&!t.out)){alert('This employee is already clocked in.');return}arr('timeEntries').unshift({id:id(),employeeId:eid,in:new Date().toISOString(),out:null,note:$('gpClockNote').value.trim()});$('gpClockNote').value='';save();gpRenderTime();toast('Clock-in recorded.')};
+window.gpClockOut=()=>{const eid=$('gpClockEmployee').value;if(!eid){alert('Select an employee.');return}const entry=arr('timeEntries').find(t=>t.employeeId===eid&&!t.out);if(!entry){alert('This employee is not clocked in.');return}entry.out=new Date().toISOString();save();gpRenderTime();toast('Clock-out recorded.')};
+window.gpRenderTime=()=>{const rows=arr('timeEntries').slice(0,50);$('gpTimeTable').innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>Employee</th><th>Clock in</th><th>Clock out</th><th>Hours</th><th>Job note</th><th>Status</th></tr></thead><tbody>${rows.map(t=>{const e=arr('employees').find(x=>x.id===t.employeeId);const hrs=t.out?Math.max(0,(new Date(t.out)-new Date(t.in))/3600000):Math.max(0,(Date.now()-new Date(t.in))/3600000);return `<tr><td>${esc(e?.name||'Former employee')}</td><td>${new Date(t.in).toLocaleString()}</td><td>${t.out?new Date(t.out).toLocaleString():'—'}</td><td>${hrs.toFixed(2)}</td><td>${esc(t.note)}</td><td>${t.out?'Closed':'<span class="badge wait">Clocked in</span>'}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No time entries recorded.</div>';gpRefreshStats()};
+
+function gpDeductOrderParts(order){
+  let deductions=[];
+  (order.items||[]).filter(x=>/part/i.test(String(x.type||''))).forEach(line=>{
+    const desc=String(line.desc||'').trim().toLowerCase(),qty=Math.max(0,Number(line.qty)||0);if(!desc||!qty)return;
+    const matches=arr('inventory').filter(p=>desc===String(p.sku||'').toLowerCase()||desc===String(p.name||'').toLowerCase()||new RegExp('(^|\\W)'+String(p.sku||'').replace(/[.*+?^${}()|[\\]\\\\]/g,'\\$&')+'($|\\W)','i').test(desc));
+    if(matches.length!==1)return;const part=matches[0];if(!Number.isInteger(qty)||Number(part.qty)<qty)return;
+    part.qty=Number(part.qty)-qty;gpMove(part.id,-qty,'Automatic work-order deduction',order.number);deductions.push({sku:part.sku,qty});
+  });
+  if(deductions.length){order.stockDeductedAt=new Date().toISOString();order.stockDeductions=deductions;}
+}
+window.gpCreatePO=()=>{const supplier=$('gpPOsupplier').value.trim(),partId=$('gpPOpart').value,part=arr('inventory').find(p=>p.id===partId),qty=Number($('gpPOqty').value),cost=Number($('gpPOcost').value)||Number(part?.cost)||0;if(!supplier||!part||!Number.isInteger(qty)||qty<1){alert('Enter a supplier, select a part and enter a whole quantity.');return}const po={id:id(),number:'PO-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+String(Date.now()).slice(-5),supplier,partId,sku:part.sku,name:part.name,qty,received:0,cost,expected:$('gpPOdate').value,reference:$('gpPOref').value.trim(),status:'Open',createdAt:new Date().toISOString()};arr('purchaseOrders').unshift(po);if(!persist())return;$('gpPOqty').value=1;$('gpPOref').value='';gpRenderAdvanced();toast('Purchase order created.')};
+window.gpReceivePO=poid=>{const po=arr('purchaseOrders').find(x=>x.id===poid);if(!po||po.status==='Received')return;const remain=Number(po.qty)-Number(po.received||0);const raw=prompt(`Receive quantity for ${po.number} (${po.sku}). Remaining: ${remain}` ,String(remain));if(raw===null)return;const n=Number(raw);if(!Number.isInteger(n)||n<1||n>remain){alert('Enter a whole quantity between 1 and the remaining quantity.');return}const part=arr('inventory').find(p=>p.id===po.partId);if(!part){alert('The inventory item no longer exists.');return}part.qty=Number(part.qty||0)+n;po.received=(Number(po.received)||0)+n;po.status=po.received>=po.qty?'Received':'Partially received';po.receivedAt=new Date().toISOString();gpMove(part.id,n,'Purchase order received',po.number);if(!persist())return;gpRenderAdvanced();gpRenderInventory();toast('Stock receipt recorded.')};
+window.gpCancelPO=poid=>{const po=arr('purchaseOrders').find(x=>x.id===poid);if(!po||po.received>0){alert('A purchase order with received stock cannot be cancelled here.');return}if(!confirm('Cancel this purchase order?'))return;po.status='Cancelled';persist();gpRenderAdvanced()};
+window.gpRenderAdvanced=()=>{
+ const pos=arr('purchaseOrders'),open=pos.filter(p=>['Open','Partially received'].includes(p.status));$('gpOpenPO').textContent=open.length;$('gpPOValue').textContent=money(open.reduce((a,p)=>a+(Number(p.qty)-Number(p.received||0))*(Number(p.cost)||0),0));
+ $('gpPOpart').innerHTML=arr('inventory').map(p=>`<option value="${p.id}">${esc(p.sku)} — ${esc(p.name)}</option>`).join('');
+ $('gpPOTable').innerHTML=pos.length?`<div class="tablewrap"><table><thead><tr><th>PO #</th><th>Supplier</th><th>Part</th><th>Ordered</th><th>Received</th><th>Cost</th><th>Expected</th><th>Status</th><th>Actions</th></tr></thead><tbody>${pos.map(p=>`<tr><td>${esc(p.number)}</td><td>${esc(p.supplier)}</td><td>${esc(p.sku)}<div class="gp-mini">${esc(p.name)}</div></td><td>${p.qty}</td><td>${p.received||0}</td><td>${money(p.cost)}</td><td>${esc(p.expected||'—')}</td><td>${esc(p.status)}</td><td>${['Open','Partially received'].includes(p.status)?`<button class="success" onclick="gpReceivePO('${p.id}')">Receive</button> <button class="danger" onclick="gpCancelPO('${p.id}')">Cancel</button>`:'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No purchase orders created.</div>';
+ const days=Number($('gpLabourPeriod')?.value)||30,cut=Date.now()-days*86400000,entries=arr('timeEntries').filter(t=>new Date(t.in).getTime()>=cut),by={};entries.forEach(t=>{const e=arr('employees').find(x=>x.id===t.employeeId),name=e?.name||'Former employee',hours=t.out?Math.max(0,(new Date(t.out)-new Date(t.in))/3600000):0;by[t.employeeId||name]??={name,hours:0,rate:Number(e?.hourlyRate)||0,orders:0};by[t.employeeId||name].hours+=hours});
+ const rows=Object.values(by).sort((a,b)=>b.hours-a.hours),totalH=rows.reduce((a,r)=>a+r.hours,0),totalC=rows.reduce((a,r)=>a+r.hours*r.rate,0);$('gpLabourHours').textContent=totalH.toFixed(1);$('gpLabourCost').textContent=money(totalC);
+ $('gpLabourTable').innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>Employee</th><th>Hours</th><th>Rate / h</th><th>Estimated labour cost</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.hours.toFixed(2)}</td><td>${money(r.rate)}</td><td>${money(r.hours*r.rate)}</td></tr>`).join('')}<tr><th>Total</th><th>${totalH.toFixed(2)}</th><th></th><th>${money(totalC)}</th></tr></tbody></table></div>`:'<div class="empty">No closed time entries in this period. Add hourly rates in employee profiles for cost estimates.</div>';
+ const deducted=arr('orders').filter(o=>o.stockDeductions?.length);$('gpDeductionLog').innerHTML=deducted.length?`<div class="tablewrap"><table><thead><tr><th>Work order</th><th>Customer</th><th>Deducted parts</th><th>Date</th></tr></thead><tbody>${deducted.slice(0,30).map(o=>`<tr><td>${esc(o.number)}</td><td>${esc(o.customer)}</td><td>${o.stockDeductions.map(d=>esc(d.sku)+' × '+d.qty).join(', ')}</td><td>${new Date(o.stockDeductedAt).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No automatic deductions recorded yet. Work-order part descriptions must exactly match one inventory SKU or part name.</div>';
+};
+window.gpExportLabour=()=>{const days=Number($('gpLabourPeriod').value)||30,cut=Date.now()-days*86400000,rows=arr('timeEntries').filter(t=>t.out&&new Date(t.in).getTime()>=cut).map(t=>{const e=arr('employees').find(x=>x.id===t.employeeId),hours=Math.max(0,(new Date(t.out)-new Date(t.in))/3600000);return [e?.name||'Former employee',t.in,t.out,hours.toFixed(2),e?.hourlyRate||0,(hours*(Number(e?.hourlyRate)||0)).toFixed(2),t.note]});const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',csv=[['Employee','Clock in','Clock out','Hours','Hourly rate CAD','Estimated cost CAD','Note'].join(','),...rows.map(r=>r.map(q).join(','))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='garagepro-labour-'+days+'days.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+function gpMaintenanceArrays(){['maintenanceReminders','serviceHistory'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]})}
+window.gpClearReminder=()=>{['gpRemCustomer','gpRemContact','gpRemVehicle','gpRemPlate','gpRemVin','gpRemService','gpRemDate','gpRemKm','gpRemNotes'].forEach(k=>$(k).value='')};
+window.gpSaveReminder=()=>{gpMaintenanceArrays();const customer=$('gpRemCustomer').value.trim(),service=$('gpRemService').value.trim();if(!customer||!service){alert('Enter the customer and service required.');return}const reminder={id:id(),customer,contact:$('gpRemContact').value.trim(),vehicle:$('gpRemVehicle').value.trim(),plate:$('gpRemPlate').value.trim(),vin:$('gpRemVin').value.trim().toUpperCase(),service,dueDate:$('gpRemDate').value,dueKm:$('gpRemKm').value===''?null:Number($('gpRemKm').value),notes:$('gpRemNotes').value.trim(),status:'Open',createdAt:new Date().toISOString()};db.maintenanceReminders.unshift(reminder);if(!persist())return;gpClearReminder();gpRenderMaintenance();toast('Maintenance reminder saved.')};
+window.gpCompleteReminder=rid=>{gpMaintenanceArrays();const r=db.maintenanceReminders.find(x=>x.id===rid);if(!r||r.status==='Completed')return;const km=prompt('Odometer at service completion (km), if known:','');if(km===null)return;const record={id:id(),reminderId:r.id,customer:r.customer,vehicle:r.vehicle,plate:r.plate,vin:r.vin,service:r.service,completedAt:new Date().toISOString(),odometer:km.trim()===''?null:Number(km),notes:r.notes};db.serviceHistory.unshift(record);r.status='Completed';r.completedAt=record.completedAt;if(!persist())return;gpRenderMaintenance();toast('Service marked completed and added to vehicle history.')};
+window.gpDeleteReminder=rid=>{const r=db.maintenanceReminders.find(x=>x.id===rid);if(!r||!confirm('Delete this reminder?'))return;db.maintenanceReminders=db.maintenanceReminders.filter(x=>x.id!==rid);persist();gpRenderMaintenance()};
+window.gpRenderMaintenance=()=>{gpMaintenanceArrays();const reminders=db.maintenanceReminders,open=reminders.filter(r=>r.status==='Open'),today=new Date();today.setHours(0,0,0,0);const soon=new Date(today);soon.setDate(soon.getDate()+30);const overdue=open.filter(r=>r.dueDate&&new Date(r.dueDate+'T00:00:00')<today);const dueSoon=open.filter(r=>r.dueDate&&new Date(r.dueDate+'T00:00:00')>=today&&new Date(r.dueDate+'T00:00:00')<=soon);$('gpRemOpen').textContent=open.length;$('gpRemOverdue').textContent=overdue.length;$('gpRemSoon').textContent=dueSoon.length;$('gpServiceDone').textContent=db.serviceHistory.length;const q=($('gpRemSearch')?.value||'').toLowerCase();const rows=reminders.filter(r=>[r.customer,r.contact,r.vehicle,r.plate,r.vin,r.service].join(' ').toLowerCase().includes(q));$('gpReminderTable').innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>Customer / vehicle</th><th>Service</th><th>Due date</th><th>Due km</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(r=>{const late=r.status==='Open'&&r.dueDate&&new Date(r.dueDate+'T00:00:00')<today;return `<tr><td><b>${esc(r.customer)}</b><div class="gp-mini">${esc(r.vehicle)} • ${esc(r.plate||r.vin)}</div><div class="gp-mini">${esc(r.contact)}</div></td><td>${esc(r.service)}<div class="gp-mini">${esc(r.notes)}</div></td><td class="${late?'gp-low':''}">${esc(r.dueDate||'—')}${late?' • OVERDUE':''}</td><td>${r.dueKm??'—'}</td><td>${esc(r.status)}</td><td><div class="gp-actions">${r.status==='Open'?`<button class="success" onclick="gpCompleteReminder('${r.id}')">Complete</button>`:'—'} <button class="danger" onclick="gpDeleteReminder('${r.id}')">Delete</button></div></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No maintenance reminders found.</div>';$('gpServiceHistory').innerHTML=db.serviceHistory.length?`<div class="tablewrap"><table><thead><tr><th>Completed</th><th>Customer</th><th>Vehicle</th><th>Service</th><th>Odometer</th></tr></thead><tbody>${db.serviceHistory.slice(0,100).map(h=>`<tr><td>${new Date(h.completedAt).toLocaleDateString()}</td><td>${esc(h.customer)}</td><td>${esc(h.vehicle)}<div class="gp-mini">${esc(h.plate||h.vin)}</div></td><td>${esc(h.service)}</td><td>${h.odometer??'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Completed maintenance services will appear here.</div>'};
+window.gpExportMaintenance=()=>{gpMaintenanceArrays();const rows=db.maintenanceReminders;const cols=['customer','contact','vehicle','plate','vin','service','dueDate','dueKm','status','notes'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols.join(','),...rows.map(r=>cols.map(k=>q(r[k])).join(','))].join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='garagepro-maintenance-reminders.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+window.gpRefreshStats=gpRefreshStats;
+// Extend current local and cloud payload without changing existing records.
+['inventory','employees','stockMoves','timeEntries','purchaseOrders','maintenanceReminders','serviceHistory'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
+const oldRenderDashboard=window.renderDashboard; if(typeof oldRenderDashboard==='function')window.renderDashboard=function(){oldRenderDashboard();gpRefreshStats()};
+gpMaintenanceArrays();gpRenderInventory();gpRenderEmployees();gpRenderTime();gpRefreshStats();
+})();
+</script>
+
+<script>
+(()=>{
+ const $=id=>document.getElementById(id), arr=k=>Array.isArray(db[k])?db[k]:(db[k]=[]), uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
+ ['bookingRequests','inspections'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
+ const oldPersist=window.persist; window.persist=function(){db.bookingRequests=arr('bookingRequests');db.inspections=arr('inspections');return oldPersist.apply(this,arguments)};
+ const oldImport=window.importData; // Imported backups retain new arrays through their object spread; normalize on next render.
+ const oldShow=window.showPage; window.showPage=function(p){oldShow(p);if(p==='booking')gpRenderBookings();if(p==='inspection')gpRenderInspections()};
+ window.gpClearBooking=()=>['gpBkName','gpBkPhone','gpBkEmail','gpBkDate','gpBkTime','gpBkVehicle','gpBkPlate','gpBkService','gpBkNotes'].forEach(k=>$(k).value='');
+ window.gpSaveBooking=()=>{const name=$('gpBkName').value.trim(),phone=$('gpBkPhone').value.trim(),date=$('gpBkDate').value,service=$('gpBkService').value.trim();if(!name||!phone||!date||!service){alert('Enter customer, phone, preferred date and service.');return}arr('bookingRequests').unshift({id:uid(),name,phone,email:$('gpBkEmail').value.trim(),date,time:$('gpBkTime').value,vehicle:$('gpBkVehicle').value.trim(),plate:$('gpBkPlate').value.trim(),service,notes:$('gpBkNotes').value.trim(),status:'New',createdAt:new Date().toISOString()});if(!persist())return;gpClearBooking();gpRenderBookings();toast('Booking request saved.')};
+ window.gpBookingStatus=(id,status)=>{const b=arr('bookingRequests').find(x=>x.id===id);if(!b)return;b.status=status;if(!persist())return;gpRenderBookings()};
+ window.gpConvertBooking=id=>{const b=arr('bookingRequests').find(x=>x.id===id);if(!b||b.status==='Converted')return;const date=b.date,time=b.time||'09:00';if(arr('appointments').some(a=>a.date===date&&a.time===time&&a.customer===b.name)){alert('A matching appointment already exists.');return}arr('appointments').push({id:uid(),date,time,duration:60,customer:b.name,phone:b.phone,vehicle:b.vehicle,tech:'',bay:'',order:'',notes:b.service+(b.notes?' — '+b.notes:''),status:'Scheduled',created:new Date().toISOString(),bookingRequestId:b.id});b.status='Converted';if(!persist())return;gpRenderBookings();toast('Request converted to a scheduled appointment.')};
+ window.gpRenderBookings=()=>{const a=arr('bookingRequests');$('gpBookingNew').textContent=a.filter(x=>x.status==='New').length;$('gpBookingApproved').textContent=a.filter(x=>x.status==='Approved').length;$('gpBookingConverted').textContent=a.filter(x=>x.status==='Converted').length;if(!a.length){$('gpBookingTable').innerHTML='<div class=\"empty\">No booking requests yet.</div>';return}let h='<div class=\"tablewrap\"><table><thead><tr><th>Customer / contact</th><th>Vehicle</th><th>Requested</th><th>Service</th><th>Status</th><th>Actions</th></tr></thead><tbody>';a.forEach(b=>{h+='<tr><td><b>'+esc(b.name)+'</b><div>'+esc(b.phone)+' '+esc(b.email)+'</div></td><td>'+esc(b.vehicle)+' '+esc(b.plate)+'</td><td>'+esc(b.date)+' '+esc(b.time)+'</td><td>'+esc(b.service)+' '+esc(b.notes)+'</td><td><select class=\"bkstatus\" data-id=\"'+b.id+'\">';['New','Approved','Declined','Converted'].forEach(st=>h+='<option '+(b.status===st?'selected':'')+'>'+st+'</option>');h+='</select></td><td>'+(b.status!=='Converted'?'<button class=\"bkconvert\" data-id=\"'+b.id+'\">Add to schedule</button>':'Scheduled')+' <button class=\"bkdelete\" data-id=\"'+b.id+'\">Delete</button></td></tr>'});$('gpBookingTable').innerHTML=h+'</tbody></table></div>';$('gpBookingTable').querySelectorAll('.bkstatus').forEach(e=>e.onchange=()=>gpBookingStatus(e.dataset.id,e.value));$('gpBookingTable').querySelectorAll('.bkconvert').forEach(e=>e.onclick=()=>gpConvertBooking(e.dataset.id));$('gpBookingTable').querySelectorAll('.bkdelete').forEach(e=>e.onclick=()=>gpDeleteBooking(e.dataset.id))};
+ window.gpDeleteBooking=id=>{if(!confirm('Delete this booking request?'))return;db.bookingRequests=arr('bookingRequests').filter(x=>x.id!==id);persist();gpRenderBookings()};
+ window.gpExportBookings=()=>{const rows=arr('bookingRequests'),cols=['name','phone','email','date','time','vehicle','plate','service','notes','status'];gpCsv('garagepro-booking-requests.csv',cols,rows)};
+ window.gpClearInspection=()=>['gpInCustomer','gpInVehicle','gpInId','gpInKm','gpInTech','gpInOrder','gpInFindings','gpInRecommendations','gpInPhotos','gpInAck','gpInDate'].forEach(k=>$(k).value='');
+ window.gpSaveInspection=()=>{const customer=$('gpInCustomer').value.trim(),vehicle=$('gpInVehicle').value.trim(),findings=$('gpInFindings').value.trim();if(!customer||!vehicle||!findings){alert('Enter customer, vehicle and inspection findings.');return}arr('inspections').unshift({id:uid(),customer,vehicle,vehicleId:$('gpInId').value.trim(),odometer:$('gpInKm').value===''?null:Number($('gpInKm').value),technician:$('gpInTech').value.trim(),workOrder:$('gpInOrder').value.trim(),findings,result:$('gpInResult').value,approval:$('gpInApproval').value,recommendations:$('gpInRecommendations').value.trim(),photos:$('gpInPhotos').value.split(',').map(x=>x.trim()).filter(Boolean),acknowledgement:$('gpInAck').value.trim(),date:$('gpInDate').value||new Date().toISOString().slice(0,10),createdAt:new Date().toISOString()});if(!persist())return;gpClearInspection();gpRenderInspections();toast('Digital inspection saved.')};
+ window.gpInspectionApproval=(id,approval)=>{const x=arr('inspections').find(i=>i.id===id);if(!x)return;x.approval=approval;if(!persist())return;gpRenderInspections()};
+ window.gpRenderInspections=()=>{const a=arr('inspections');$('gpInspectionCount').textContent=a.length;$('gpInspectionUrgent').textContent=a.filter(x=>x.result==='Safety concern').length;$('gpInspectionPending').textContent=a.filter(x=>x.approval==='Pending').length;if(!a.length){$('gpInspectionTable').innerHTML='<div class=\"empty\">No inspections saved yet.</div>';return}let h='<div class=\"tablewrap\"><table><thead><tr><th>Date / customer</th><th>Vehicle</th><th>Findings / recommendations</th><th>Result</th><th>Approval</th><th>Work order</th><th>Report</th></tr></thead><tbody>';a.forEach(x=>{h+='<tr><td>'+esc(x.date)+' '+esc(x.customer)+' '+esc(x.technician)+'</td><td>'+esc(x.vehicle)+' '+esc(x.vehicleId)+' '+(x.odometer??'—')+' km</td><td>'+esc(x.findings)+' '+esc(x.recommendations)+' '+(x.photos||[]).map(esc).join(', ')+' Acknowledged: '+esc(x.acknowledgement||'—')+'</td><td>'+esc(x.result)+'</td><td><select class=\"inapproval\" data-id=\"'+x.id+'\">';['Pending','Approved','Declined'].forEach(st=>h+='<option '+(x.approval===st?'selected':'')+'>'+st+'</option>');h+='</select></td><td>'+esc(x.workOrder||'—')+'</td><td><button class="secondary inreport" data-id="'+x.id+'">Customer report</button></td></tr>'});$('gpInspectionTable').innerHTML=h+'</tbody></table></div>';$('gpInspectionTable').querySelectorAll('.inapproval').forEach(e=>e.onchange=()=>gpInspectionApproval(e.dataset.id,e.value));
+ $('gpInspectionTable').querySelectorAll('.inreport').forEach(e=>e.onclick=()=>gpInspectionCustomerReport(e.dataset.id))};
+ window.gpInspectionCustomerReport=id=>{
+  const x=arr('inspections').find(i=>i.id===id);if(!x)return;
+  const escHtml=v=>String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+  const rows=[['Customer',x.customer],['Vehicle',x.vehicle],['Plate / VIN',x.vehicleId],['Odometer',x.odometer==null?'—':Number(x.odometer).toLocaleString()+' km'],['Inspection date',x.date],['Technician',x.technician],['Work order',x.workOrder],['Overall result',x.result],['Customer approval status',x.approval]];
+  const details=rows.map(([k,v])=>'<tr><th>'+escHtml(k)+'</th><td>'+escHtml(v||'—')+'</td></tr>').join('');
+  const photos=(x.photos||[]).map(v=>'<li>'+escHtml(v)+'</li>').join('');
+  const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vehicle inspection - '+escHtml(x.customer)+'</title><style>body{font:15px Arial,sans-serif;color:#18212b;max-width:850px;margin:35px auto;padding:0 22px}h1{margin-bottom:4px}.muted{color:#64748b}table{width:100%;border-collapse:collapse;margin:22px 0}th,td{border:1px solid #d8dee8;padding:10px;text-align:left;vertical-align:top}th{width:30%;background:#f3f6fa}.block{border:1px solid #d8dee8;padding:14px;margin:14px 0;white-space:pre-wrap;min-height:48px}.actions{display:flex;gap:10px;margin:20px 0}button{padding:10px 16px;border:0;border-radius:6px;background:#172f50;color:white;font-weight:bold}@media print{.actions{display:none}body{margin:0;max-width:none}}</style></head><body><div class="muted">GARAGEPRO CLOUD · CUSTOMER INSPECTION REPORT</div><h1>Vehicle inspection report</h1><div class="muted">Prepared '+escHtml(new Date().toLocaleString())+'</div><table>'+details+'</table><h2>Inspection findings</h2><div class="block">'+escHtml(x.findings)+'</div><h2>Recommended work</h2><div class="block">'+escHtml(x.recommendations||'No additional recommendations recorded.')+'</div>'+(photos?'<h2>Photo references</h2><ul>'+photos+'</ul>':'')+'<h2>Customer acknowledgement</h2><div class="block">Name recorded: '+escHtml(x.acknowledgement||'Not provided')+'<br><br>Approval status: '+escHtml(x.approval||'Pending')+'</div><p class="muted">This report summarizes information entered by the repair facility. A typed name or approval status shown here is not a verified electronic signature or proof of identity. This report does not replace a written estimate or legally required authorization.</p><div class="actions"><button onclick="window.print()">Print / Save as PDF</button><button onclick="window.close()">Close</button></div></body></html>';
+  const w=window.open('','_blank');if(!w){alert('Allow pop-ups for GaragePro Cloud to open the customer report.');return}w.document.open();w.document.write(doc);w.document.close();
+ };
+ function gpCsv(file,cols,rows){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',csv=[cols.join(','),...rows.map(r=>cols.map(k=>q(r[k])).join(','))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+ window.gpExportInspections=()=>gpCsv('garagepro-inspections.csv',['date','customer','vehicle','vehicleId','odometer','technician','workOrder','findings','result','approval','recommendations','acknowledgement'],arr('inspections'));
+ // Normalize backup imports and cloud payloads without overwriting existing records.
+ const oldLoad=window.cloudLoad; if(typeof oldLoad==='function'){const wrapped=oldLoad;window.cloudLoad=async function(){const out=await wrapped.apply(this,arguments);arr('bookingRequests');arr('inspections');return out}}
+ const oldRender=window.renderDashboard;if(typeof oldRender==='function')window.renderDashboard=function(){oldRender();if(!Array.isArray(db.bookingRequests))db.bookingRequests=[];if(!Array.isArray(db.inspections))db.inspections=[]};
+})();
+</script>
+
+
+<script>
+(function(){
+ const $=id=>document.getElementById(id), arr=k=>Array.isArray(db[k])?db[k]:[], money=v=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(Number(v)||0), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function profitRows(){const period=$('gpProfitPeriod')?.value||'all',cut=period==='all'?0:Date.now()-Number(period)*86400000;return arr('orders').filter(o=>{const d=new Date(o.date||o.createdAt||0).getTime();return !cut||(!Number.isNaN(d)&&d>=cut)}).map(o=>{const items=Array.isArray(o.items)?o.items:[],revenue=Number(o.subtotal)||items.reduce((a,x)=>a+(Number(x.qty)||0)*(Number(x.price)||0),0);let partsCost=0,unmatched=[];items.filter(x=>String(x.type||'').toLowerCase()==='parts').forEach(x=>{const key=String(x.desc||'').trim().toLowerCase(),p=arr('inventory').find(y=>String(y.sku||'').trim().toLowerCase()===key||String(y.name||'').trim().toLowerCase()===key);if(p)partsCost+=(Number(x.qty)||0)*(Number(p.cost)||0);else if(key)unmatched.push(x.desc)});const labour=arr('timeEntries').filter(t=>t.out&&String(t.note||'').toLowerCase().includes(String(o.number||'').toLowerCase())&&o.number).reduce((a,t)=>{const e=arr('employees').find(x=>x.id===t.employeeId),h=Math.max(0,(new Date(t.out)-new Date(t.in))/3600000);return a+h*(Number(e?.hourlyRate)||0)},0);return {number:o.number||'—',customer:o.customer||'—',date:o.date||'',status:o.status||'',revenue,partsCost,labour,cost:partsCost+labour,gross:revenue-partsCost-labour,margin:revenue?(revenue-partsCost-labour)/revenue*100:0,unmatched};}).sort((a,b)=>String(b.date).localeCompare(String(a.date)));}
+ window.gpRenderProfitability=()=>{const rows=profitRows(),sales=rows.reduce((a,r)=>a+r.revenue,0),cost=rows.reduce((a,r)=>a+r.cost,0),gross=sales-cost;[['gpProfitSales',money(sales)],['gpProfitCosts',money(cost)],['gpProfitGross',money(gross)],['gpProfitMargin',(sales?gross/sales*100:0).toFixed(1)+'%']].forEach(([k,v])=>{if($(k))$(k).textContent=v});$('gpProfitTable').innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>Work order</th><th>Date</th><th>Customer</th><th>Status</th><th>Sales</th><th>Parts cost</th><th>Labour cost</th><th>Gross profit</th><th>Margin</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.number)}${r.unmatched.length?'<div class="gp-mini">Unmatched parts: '+esc(r.unmatched.join(', '))+'</div>':''}</td><td>${esc(r.date)}</td><td>${esc(r.customer)}</td><td>${esc(r.status)}</td><td>${money(r.revenue)}</td><td>${money(r.partsCost)}</td><td>${money(r.labour)}</td><td><strong>${money(r.gross)}</strong></td><td>${r.margin.toFixed(1)}%</td></tr>`).join('')}<tr><th colspan="4">Totals</th><th>${money(sales)}</th><th>${money(rows.reduce((a,r)=>a+r.partsCost,0))}</th><th>${money(rows.reduce((a,r)=>a+r.labour,0))}</th><th>${money(gross)}</th><th>${(sales?gross/sales*100:0).toFixed(1)}%</th></tr></tbody></table></div>`:'<div class="empty">No work orders found for this period.</div>';};
+ window.gpExportProfitability=()=>{const rows=profitRows(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',data=[['Work order','Date','Customer','Status','Sales before tax CAD','Parts cost CAD','Labour cost CAD','Estimated gross profit CAD','Margin %','Unmatched parts'].join(','),...rows.map(r=>[r.number,r.date,r.customer,r.status,r.revenue.toFixed(2),r.partsCost.toFixed(2),r.labour.toFixed(2),r.gross.toFixed(2),r.margin.toFixed(2),r.unmatched.join('; ')].map(q).join(','))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+data],{type:'text/csv;charset=utf-8'}));a.download='garagepro-work-order-profitability.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+ const old=window.gpRenderAdvanced;window.gpRenderAdvanced=function(){old();window.gpRenderProfitability();};
+})();
+</script>
+<script>
+// v3.0: restore an existing Supabase session on startup and retry queued sync when connectivity returns.
+window.addEventListener('load',()=>{ try { saveCloudConfigOnly(); } catch(e) { cloudStatus('Cloud startup check failed • local data remains available','cancel'); console.error(e); } });
+window.addEventListener('online',()=>{ if(cloudClient && cloudUser && cloudOrgId) cloudSave(); });
+</script>
+
+<script>
+// Public booking portal: ?booking=<garage-org-uuid>. Customers can submit a request,
+// but cannot read garage records or other booking requests.
+(function(){
+  const portal=document.getElementById('gpPublicBookingPortal');
+  const params=new URLSearchParams(window.location.search);
+  const orgId=params.get('booking');
+  if(!portal || !orgId) return;
+  document.body.classList.add('gp-public-mode');
+  portal.classList.remove('hidden');
+  const form=document.getElementById('gpPublicBookingForm');
+  const result=document.getElementById('gpPublicResult');
+  const submit=document.getElementById('gpPublicSubmit');
+  const date=document.getElementById('gpPublicDate');
+  const today=new Date();
+  const isoToday=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+  date.min=isoToday;
+  date.max=[today.getFullYear()+1,String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+  form.addEventListener('submit',async function(ev){
+    ev.preventDefault();
+    result.textContent='';
+    const values=Object.fromEntries(new FormData(form).entries());
+    if(values.website){result.textContent='Unable to submit this request.';return;}
+    if(!window.supabase){
+      result.textContent='The online booking service is temporarily unavailable. Please contact the garage directly.';return;
+    }
+    submit.disabled=true;submit.textContent='Sending…';
+    try{
+      const client=window.supabase.createClient(GARAGEPRO_SUPABASE_URL,GARAGEPRO_SUPABASE_KEY);
+      const {error}=await client.rpc('submit_public_booking',{
+        p_org_id:orgId,p_name:values.name,p_phone:values.phone,p_email:values.email||null,
+        p_requested_date:values.date,p_requested_time:values.time||'Any time',
+        p_vehicle:values.vehicle||'',p_plate:values.plate||'',p_service:values.service,
+        p_notes:values.notes||'',p_website:values.website||''
+      });
+      if(error) throw error;
+      form.reset();date.min=isoToday;
+      result.textContent='Thank you. Your request was sent to the garage. The appointment is not confirmed; the garage will contact you.';
+      result.style.color='#187044';
+    }catch(err){
+      console.error('Public booking submission failed:',err);
+      result.textContent='We could not send your request. Please check your details or contact the garage directly.';
+      result.style.color='#b42318';
+    }finally{
+      submit.disabled=false;submit.textContent='Send appointment request / Envoyer la demande';
+    }
+  });
+})();
+window.gpGeneratePublicBookingLink=function(){
+  const field=document.getElementById('gpPublicBookingLink'),hint=document.getElementById('gpPublicBookingHint');
+  if(!cloudOrgId){hint.textContent='Sign in and connect your garage to Supabase first.';return;}
+  if(!/^https?:$/.test(window.location.protocol)){hint.textContent='This app is currently opened as a local file. Host the HTML app on a secure HTTPS website, then generate the link there.';return;}
+  field.value=window.location.origin+window.location.pathname+'?booking='+encodeURIComponent(cloudOrgId);
+  hint.textContent='Share this HTTPS link with customers. Their requests will appear in your Booking Requests register.';
+};
+window.gpCopyPublicBookingLink=function(){
+  const field=document.getElementById('gpPublicBookingLink');
+  if(!field.value)window.gpGeneratePublicBookingLink();
+  if(!field.value)return;
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(field.value).then(()=>toast('Customer booking link copied.')).catch(()=>{field.select();document.execCommand('copy');toast('Customer booking link copied.');});
+  }else{field.select();document.execCommand('copy');toast('Customer booking link copied.');}
+};
+</script>
+
+</body>
+</html>
