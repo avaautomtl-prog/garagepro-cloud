@@ -59,7 +59,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Only the garage owner or an admin can invite team members." }, 403);
   }
 
-  const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email);
+  const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+    redirectTo: "https://garagepro-cloud.vercel.app/login.html",
+  });
   if (inviteError) {
     const message = inviteError.message || "Invitation could not be sent.";
     if (/already|registered|exists/i.test(message)) {
