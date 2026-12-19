@@ -126,6 +126,7 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
   <button class="navbtn" data-page="reports" onclick="showPage('reports')">▥ <span data-i18n="reports">Reports</span></button>
   <div class="nav-label" data-i18n="manage">MANAGE</div>
   <button class="navbtn" data-page="settings" onclick="showPage('settings')">⚙ <span data-i18n="settings">Settings & backup</span></button>
+  <button class="navbtn" data-page="privacy" onclick="showPage('privacy')">🛡 <span>Privacy & Law 25 / Confidentialité</span></button>
 </aside>
 <main>
 <section id="page-dashboard">
@@ -461,6 +462,90 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
   </div>
   <div class="panel"><h2 data-i18n="dataBackup">Data backup / restore</h2><p data-i18n="backupExplain">Records are saved locally and can optionally sync to your private Supabase account on other devices. Keep regular JSON backups.</p>
     <div class="toolbar"><button class="primary" onclick="exportData()" data-i18n="downloadBackup">Download backup</button><label class="secondary" style="padding:10px 13px;border-radius:7px;cursor:pointer"><span data-i18n="importBackup">Import backup</span><input type="file" accept="application/json" onchange="importData(event)" hidden></label><button class="danger" onclick="clearAllData()" data-i18n="clearData">Clear all local data</button></div>
+  </div>
+</section>
+<section id="page-privacy" class="hidden">
+  <h1>Privacy & Law 25 • Confidentialité</h1>
+  <div class="sub">Privacy governance workspace for your garage • Outil de gouvernance de la vie privée de votre garage.</div>
+  <div class="warnbox"><strong>Important:</strong> This workspace helps document privacy practices; it does not by itself make the garage or GaragePro Cloud legally compliant. Each garage remains responsible for its own collection and use of customer and employee information. GaragePro Cloud has separate obligations as the software provider. Have policies, retention periods, vendor agreements and cross-border data arrangements reviewed before launch.</div>
+  <div class="panel"><h2>1. Privacy officer & public policy • Responsable et politique</h2>
+    <p>In Quebec, the person with the highest authority is normally responsible unless the function is delegated in writing. Publish the responsible person's title and contact details.</p>
+    <div class="formgrid">
+      <div class="field"><label>Responsible person's name / Nom</label><input id="gp-privacy-officer" maxlength="160"></div>
+      <div class="field"><label>Email / Courriel</label><input id="gp-privacy-email" type="email" maxlength="254"></div>
+      <div class="field"><label>Phone / Téléphone</label><input id="gp-privacy-phone" type="tel" maxlength="40"></div>
+      <div class="field"><label>Public privacy policy URL / URL de la politique</label><input id="gp-privacy-url" type="url" placeholder="https://..."></div>
+      <div class="field spanall"><label>Retention & destruction schedule / Calendrier de conservation et destruction</label><textarea id="gp-privacy-retention" rows="3" placeholder="Record categories, retention periods, legal holds and secure destruction method."></textarea></div>
+    </div>
+    <div class="toolbar"><button class="primary" onclick="gpPrivacySaveSettings()">Save privacy profile / Enregistrer</button><span id="gp-privacy-settings-status" class="note"></span></div>
+  </div>
+  <div class="panel"><h2>2. Privacy requests • Demandes des personnes</h2>
+    <p>Register access, correction, portability, deletion/cessation and complaint requests. Track the applicable deadline with your privacy officer; access and correction requests generally have a 30-day response period.</p>
+    <div class="formgrid">
+      <div class="field"><label>Request type / Type</label><select id="gp-pr-type"><option value="access">Access / Accès</option><option value="correction">Correction / Rectification</option><option value="portability">Portability / Portabilité</option><option value="deletion">Deletion or cessation / Suppression ou cessation</option><option value="complaint">Privacy complaint / Plainte</option><option value="other">Other / Autre</option></select></div>
+      <div class="field"><label>Person's name / Nom</label><input id="gp-pr-name" maxlength="160"></div>
+      <div class="field"><label>Person's email / Courriel</label><input id="gp-pr-email" type="email" maxlength="254"></div>
+      <div class="field spanall"><label>Details / Détails</label><textarea id="gp-pr-details" rows="2"></textarea></div>
+    </div>
+    <div class="toolbar"><button class="primary" onclick="gpPrivacyAddRequest()">Register request / Enregistrer la demande</button><button class="secondary" onclick="gpPrivacyLoad()">Refresh / Actualiser</button></div>
+    <div id="gp-privacy-requests" class="empty">Sign in as owner, admin or manager to load records.</div>
+  </div>
+  <div class="panel"><h2>3. Confidentiality incident register • Registre des incidents</h2>
+    <p>Record every confidentiality incident, including incidents that do not present a serious-injury risk. Assess risk promptly. Notify the CAI and affected people when the statutory serious-injury-risk threshold is met. Keep the register at least five years after becoming aware of the incident.</p>
+    <div class="formgrid">
+      <div class="field"><label>Incident date / Date de l'incident</label><input id="gp-pi-date" type="datetime-local"></div>
+      <div class="field"><label>Discovery date / Date de découverte</label><input id="gp-pi-discovered" type="datetime-local"></div>
+      <div class="field"><label>People affected (estimate) / Personnes touchées</label><input id="gp-pi-count" type="number" min="0" step="1"></div>
+      <div class="field"><label>Serious injury risk? / Risque de préjudice sérieux?</label><select id="gp-pi-risk"><option value="false">No / Non</option><option value="true">Yes / Oui</option><option value="unknown">Not assessed / À évaluer</option></select></div>
+      <div class="field spanall"><label>Personal information involved / Renseignements concernés</label><input id="gp-pi-categories" placeholder="Customer contact details, VIN, employee data, financial details…"></div>
+      <div class="field spanall"><label>Incident description / Description</label><textarea id="gp-pi-description" rows="3"></textarea></div>
+      <div class="field spanall"><label>Risk assessment / Évaluation du risque</label><textarea id="gp-pi-assessment" rows="2"></textarea></div>
+      <div class="field spanall"><label>Containment & corrective measures / Mesures prises</label><textarea id="gp-pi-actions" rows="2"></textarea></div>
+    </div>
+    <div class="toolbar"><button class="primary" onclick="gpPrivacyAddIncident()">Add to incident register / Ajouter au registre</button></div>
+    <div id="gp-privacy-incidents" class="empty">Incident register loads after sign-in.</div>
+  </div>
+  <div class="panel"><h2>4. Consent records • Registre des consentements</h2>
+    <p>Record consent separately for each specific purpose. Consent must be clear, free, informed and specific. Do not bundle optional marketing consent with service delivery. Sensitive information may require express consent.</p>
+    <div class="formgrid">
+      <div class="field"><label>Person's name / Nom</label><input id="gp-pc-name" maxlength="160"></div>
+      <div class="field"><label>Email / Courriel</label><input id="gp-pc-email" type="email" maxlength="254"></div>
+      <div class="field"><label>Purpose / Finalité précise</label><input id="gp-pc-purpose"></div>
+      <div class="field"><label>Status / Statut</label><select id="gp-pc-status"><option value="granted">Granted / Accordé</option><option value="refused">Refused / Refusé</option><option value="withdrawn">Withdrawn / Retiré</option></select></div>
+      <div class="field"><label>Method / Méthode</label><select id="gp-pc-method"><option value="written">Written / Écrit</option><option value="electronic">Electronic / Électronique</option><option value="oral">Oral / Verbal</option></select></div>
+      <div class="field spanall"><label>Exact consent wording / Texte exact du consentement</label><textarea id="gp-pc-text" rows="2"></textarea></div>
+    </div>
+    <div class="toolbar"><button class="primary" onclick="gpPrivacyAddConsent()">Save consent record / Enregistrer</button></div>
+    <div id="gp-privacy-consents" class="empty">Consent records load after sign-in.</div>
+  </div>
+  <div class="panel"><h2>5. Privacy impact assessments (PIA) • Évaluations des facteurs relatifs à la vie privée (EFVP)</h2>
+    <p>Document an assessment before acquiring, developing or overhauling an information system or electronic service involving personal information. A separate assessment is required before communicating personal information outside Quebec; a written agreement may also be required.</p>
+    <div class="formgrid">
+      <div class="field"><label>Project / Projet</label><input id="gp-pa-project" maxlength="200"></div>
+      <div class="field"><label>Assessment date / Date</label><input id="gp-pa-date" type="date"></div>
+      <div class="field spanall"><label>Purposes / Finalités</label><textarea id="gp-pa-purposes" rows="2"></textarea></div>
+      <div class="field spanall"><label>Information categories / Catégories de renseignements</label><textarea id="gp-pa-categories" rows="2"></textarea></div>
+      <div class="field spanall"><label>Systems, vendors & hosting locations / Systèmes, fournisseurs et lieux d'hébergement</label><textarea id="gp-pa-systems" rows="2"></textarea></div>
+      <div class="field"><label>Data communicated outside Quebec? / Communication hors Québec?</label><select id="gp-pa-outside"><option value="false">No / Non</option><option value="true">Yes / Oui</option></select></div>
+      <div class="field"><label>Status / Statut</label><select id="gp-pa-status"><option value="draft">Draft / Brouillon</option><option value="in_review">In review / En révision</option><option value="approved">Approved / Approuvée</option><option value="rejected">Not approved / Refusée</option></select></div>
+      <div class="field spanall"><label>Safeguards / Mesures de protection</label><textarea id="gp-pa-safeguards" rows="2"></textarea></div>
+      <div class="field spanall"><label>Risks & mitigation / Risques et mesures d'atténuation</label><textarea id="gp-pa-risks" rows="2"></textarea></div>
+    </div>
+    <div class="toolbar"><button class="primary" onclick="gpPrivacyAddAssessment()">Save PIA / Enregistrer l'EFVP</button></div>
+    <div id="gp-privacy-assessments" class="empty">PIA records load after sign-in.</div>
+  </div>
+  <div class="panel"><h2>Launch checklist • Liste de vérification</h2>
+    <ul>
+      <li>Appoint and publish the privacy officer's contact details.</li>
+      <li>Publish a clear privacy policy describing collection, purposes, recipients, safeguards, cookies/technologies, rights and changes.</li>
+      <li>Document necessity and purpose before collecting personal information; use privacy-protective defaults.</li>
+      <li>Complete PIAs for applicable system projects and before cross-border communications; execute required written agreements.</li>
+      <li>Adopt and train staff on retention, secure destruction, access controls, confidentiality and complaint handling.</li>
+      <li>Maintain a confidentiality-incident register and assess notification duties.</li>
+      <li>Provide a process for access, correction and eligible portability requests.</li>
+      <li>Review vendor agreements, hosting regions, subprocessors, backups, authentication and breach-response procedures.</li>
+    </ul>
+    <p><strong>Official guidance:</strong> <a href="https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees" target="_blank" rel="noopener">Commission d’accès à l’information du Québec (CAI)</a> · <a href="https://www.legisquebec.gouv.qc.ca/en/document/cs/P-39.1" target="_blank" rel="noopener">Act respecting the protection of personal information in the private sector</a>.</p>
   </div>
 </section>
 <footer>GaragePro Cloud v3.0 • Garage management • Keep customer information confidential.</footer>
@@ -824,7 +909,7 @@ function gpApplyRoleAccess(){
  document.querySelectorAll("#page-new [onclick*='gpSubmitPayment'],#page-new [onclick*='printOrder'],#page-new [onclick*='gpSendEstimateApproval'],#page-new [onclick*='gpRefreshCurrentEstimateStatus']").forEach(b=>b.style.display=tech?'none':'');
  const modal=document.getElementById('gpPaymentModal');if(modal){modal.hidden=tech;modal.style.display=tech?'none':''}document.querySelectorAll('#page-new [onclick*=\"gpRecordPayment\"]').forEach(b=>b.style.display=tech?'none':'');
 }
-function showPage(p){if(!gpRoleCanPage(p)){alert('Your garage account does not have permission to open this section.');return}if(p!=='new'&&dirty&&!document.getElementById('page-new').classList.contains('hidden')){if(!confirm(lang==='fr'?'Modifications non enregistrées. Quitter quand même ?':'You have unsaved changes. Leave without saving?'))return}dirty=false;document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='dashboard')renderDashboard();if(p==='receivables')renderReceivables();if(p==='closing')gpRenderCashClosing();if(p==='orders')renderOrders();if(p==='customers')renderCustomers();if(p==='schedule'){initSchedule();renderSchedule()}if(p==='expenses'){renderExpenses();updateOrderOptions()}if(p==='reports')renderReports();if(p==='inventory')gpRenderInventory();if(p==='employees'){gpRenderEmployees();gpRenderTime();gpRenderPaymentAccountability()}if(p==='advanced')gpRenderAdvanced();if(p==='maintenance')gpRenderMaintenance();if(p==='settings')loadSettings()}
+function showPage(p){if(!gpRoleCanPage(p)){alert('Your garage account does not have permission to open this section.');return}if(p!=='new'&&dirty&&!document.getElementById('page-new').classList.contains('hidden')){if(!confirm(lang==='fr'?'Modifications non enregistrées. Quitter quand même ?':'You have unsaved changes. Leave without saving?'))return}dirty=false;document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='dashboard')renderDashboard();if(p==='receivables')renderReceivables();if(p==='closing')gpRenderCashClosing();if(p==='orders')renderOrders();if(p==='customers')renderCustomers();if(p==='schedule'){initSchedule();renderSchedule()}if(p==='expenses'){renderExpenses();updateOrderOptions()}if(p==='reports')renderReports();if(p==='inventory')gpRenderInventory();if(p==='employees'){gpRenderEmployees();gpRenderTime();gpRenderPaymentAccountability()}if(p==='advanced')gpRenderAdvanced();if(p==='maintenance')gpRenderMaintenance();if(p==='settings')loadSettings();if(p==='privacy')gpPrivacyLoad()}
 function nextNumber(){let max=db.orders.reduce((m,o)=>Math.max(m,parseInt((o.number||'').replace(/\D/g,''))||0),0);return 'AVA-'+String(max+1).padStart(5,'0')}
 function clearForm(){document.querySelectorAll('#page-new input,#page-new textarea').forEach(el=>{if(el.id!=='f-paid')el.value=''});document.querySelectorAll('#page-new select').forEach(el=>el.selectedIndex=0);document.getElementById('f-status').value='Open';document.getElementById('f-paid').value='0'}
 function newOrder(){if(!gpRoleCanPage('new')){alert('Technician accounts cannot create work orders.');return}editingId=null;draftItems=[{desc:'',type:'Labour',qty:1,price:0}];clearForm();document.getElementById('f-number').value=nextNumber();document.getElementById('f-date').value=new Date().toLocaleDateString('en-CA');document.getElementById('formTitle').textContent=lang==='en'?'New work order':'Nouveau bon de travail';document.getElementById('formStatus').textContent='DRAFT';document.getElementById('deleteBtn').classList.add('hidden');renderItems();updateCustomerOptions();showPage('new')}
