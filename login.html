@@ -95,7 +95,7 @@ h2{font-size:27px;line-height:1.2;margin:0 0 8px;letter-spacing:-.6px}.intro{col
     $('formTitle').textContent=mode==='invite'?t('Activate your invitation','Activez votre invitation'):(reset?t('Choose a new password','Choisissez un nouveau mot de passe'):(signup?t('Create your account','Créez votre compte'):t('Welcome back','Bienvenue')));
     $('formIntro').textContent=mode==='invite'?t('Create a password to activate your GaragePro team account.','Créez un mot de passe pour activer votre compte GaragePro.'):(reset?t('Enter and confirm your new password.','Saisissez et confirmez votre nouveau mot de passe.'):(signup?t('Register your personal login. Your garage owner can then add you to the team.','Créez votre identifiant personnel. Le propriétaire pourra ensuite vous ajouter à son équipe.'):t('Sign in to continue to your garage workspace.','Connectez-vous pour accéder à votre espace de travail.')));
     $('confirmField').hidden=!(signup||reset);$('forgotRow').hidden=signup||reset;
-    $('password').autocomplete=signup?'new-password':'current-password';
+    $('password').autocomplete=(signup||reset)?'new-password':'current-password';
     $('submitBtn').textContent=mode==='invite'?t('Activate account','Activer le compte'):(reset?t('Save new password','Enregistrer le nouveau mot de passe'):(signup?t('Create account','Créer le compte'):t('Sign in securely','Se connecter')));
     clearMessage();
   }
