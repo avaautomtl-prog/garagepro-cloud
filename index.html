@@ -1573,6 +1573,76 @@ async function gpRefreshEstimateStatus(order){
   window.gpRenderAssignments();toast('Clock-out recorded securely.');
  };
 })();
+
+async function gpPrivacyLoad(){
+ const ids=['gp-privacy-requests','gp-privacy-incidents','gp-privacy-consents','gp-privacy-assessments'];
+ if(!cloudClient||!cloudUser||!cloudOrgId){ids.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='<div class="empty">Sign in to your cloud garage to use the privacy workspace. / Connectez-vous à votre garage infonuagique.</div>'});return}
+ if(!['owner','admin','manager'].includes(cloudRole)){ids.forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='Access restricted to garage management.'});return}
+ try{
+  const [settings,requests,incidents,consents,assessments]=await Promise.all([
+   cloudClient.from('privacy_settings').select('*').eq('org_id',cloudOrgId).maybeSingle(),
+   cloudClient.from('privacy_requests').select('*').eq('org_id',cloudOrgId).order('received_at',{ascending:false}).limit(50),
+   cloudClient.from('privacy_incidents').select('*').eq('org_id',cloudOrgId).order('discovered_at',{ascending:false}).limit(50),
+   cloudClient.from('privacy_consent_records').select('*').eq('org_id',cloudOrgId).order('obtained_at',{ascending:false}).limit(50),
+   cloudClient.from('privacy_assessments').select('*').eq('org_id',cloudOrgId).order('assessment_date',{ascending:false}).limit(50)
+  ]);
+  for(const r of [settings,requests,incidents,consents,assessments])if(r.error)throw r.error;
+  const p=settings.data||{};
+  document.getElementById('gp-privacy-officer').value=p.officer_name||'';
+  document.getElementById('gp-privacy-email').value=p.officer_email||'';
+  document.getElementById('gp-privacy-phone').value=p.officer_phone||'';
+  document.getElementById('gp-privacy-url').value=p.public_policy_url||'';
+  document.getElementById('gp-privacy-retention').value=p.retention_schedule||'';
+  const rq=requests.data||[],ic=incidents.data||[],co=consents.data||[],pa=assessments.data||[];
+  const statuses=['received','identity_verification','in_review','responded','completed','refused'];
+  document.getElementById('gp-privacy-requests').innerHTML=rq.length?'<div class="tablewrap"><table><thead><tr><th>Received</th><th>Request</th><th>Person</th><th>Due</th><th>Status</th><th>Update</th></tr></thead><tbody>'+rq.map(x=>'<tr><td>'+esc(new Date(x.received_at).toLocaleDateString())+'</td><td>'+esc(x.request_type)+'</td><td>'+esc(x.requester_name)+'<br>'+esc(x.requester_email)+'</td><td>'+esc(new Date(x.due_at).toLocaleDateString())+'</td><td>'+esc(x.status)+'</td><td><select id="gp-pr-status-'+x.id+'">'+statuses.map(v=>'<option value="'+v+'" '+(x.status===v?'selected':'')+'>'+v.replaceAll('_',' ')+'</option>').join('')+'</select><button class="secondary" onclick="gpPrivacyUpdateRequest(\''+x.id+'\')">Save</button></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No privacy requests recorded.</div>';
+  document.getElementById('gp-privacy-incidents').innerHTML=ic.length?'<div class="tablewrap"><table><thead><tr><th>Discovered</th><th>Description</th><th>People</th><th>Serious risk</th><th>Notifications</th></tr></thead><tbody>'+ic.map(x=>'<tr><td>'+esc(new Date(x.discovered_at).toLocaleString())+'</td><td>'+esc(x.incident_description)+'<br><small>'+esc((x.information_categories||[]).join(', '))+'</small></td><td>'+esc(x.affected_people_count??'Unknown')+'</td><td>'+(x.serious_injury_risk?'Yes':'No / assess')+'</td><td>CAI: '+esc(x.cai_notified_at?new Date(x.cai_notified_at).toLocaleDateString():'Not recorded')+'<br>People: '+esc(x.people_notified_at?new Date(x.people_notified_at).toLocaleDateString():'Not recorded')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No confidentiality incidents recorded.</div>';
+  document.getElementById('gp-privacy-consents').innerHTML=co.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Person</th><th>Purpose</th><th>Status</th><th>Method</th></tr></thead><tbody>'+co.map(x=>'<tr><td>'+esc(new Date(x.obtained_at).toLocaleDateString())+'</td><td>'+esc(x.person_name)+'<br>'+esc(x.person_email)+'</td><td>'+esc(x.purpose)+'<br><small>'+esc(x.consent_text)+'</small></td><td>'+esc(x.consent_status)+'</td><td>'+esc(x.collection_method)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No consent records.</div>';
+  document.getElementById('gp-privacy-assessments').innerHTML=pa.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Project</th><th>Outside Quebec</th><th>Status</th><th>Risks / safeguards</th></tr></thead><tbody>'+pa.map(x=>'<tr><td>'+esc(x.assessment_date)+'</td><td>'+esc(x.project_name)+'</td><td>'+(x.outside_quebec?'Yes':'No')+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.risks_and_mitigations)+'<br>'+esc(x.safeguards)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No PIA records.</div>';
+ }catch(e){console.error('Privacy workspace load failed',e);ids.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='<div class="warnbox">Could not load privacy records: '+esc(e.message||'Unknown error')+'</div>'})}
+}
+async function gpPrivacySaveSettings(){
+ if(!cloudClient||!cloudOrgId||!['owner','admin'].includes(cloudRole)){alert('Only a signed-in garage owner/admin can save the privacy officer profile.');return}
+ const row={org_id:cloudOrgId,officer_name:document.getElementById('gp-privacy-officer').value.trim(),officer_email:document.getElementById('gp-privacy-email').value.trim(),officer_phone:document.getElementById('gp-privacy-phone').value.trim(),public_policy_url:document.getElementById('gp-privacy-url').value.trim(),retention_schedule:document.getElementById('gp-privacy-retention').value.trim(),updated_by:cloudUser.id,updated_at:new Date().toISOString()};
+ const {error}=await cloudClient.from('privacy_settings').upsert(row,{onConflict:'org_id'});if(error){alert(error.message);return}
+ document.getElementById('gp-privacy-settings-status').textContent='Saved / Enregistré';toast('Privacy profile saved.');
+}
+async function gpPrivacyAddRequest(){
+ if(!cloudClient||!cloudOrgId){alert('Sign in first.');return}
+ const name=document.getElementById('gp-pr-name').value.trim(),email=document.getElementById('gp-pr-email').value.trim();if(!name||!email){alert('Enter the requester's name and email.');return}
+ const now=new Date(),due=new Date(now);due.setDate(due.getDate()+30);
+ const {error}=await cloudClient.from('privacy_requests').insert({org_id:cloudOrgId,request_type:document.getElementById('gp-pr-type').value,requester_name:name,requester_email:email,request_details:document.getElementById('gp-pr-details').value,received_at:now.toISOString(),due_at:due.toISOString(),created_by:cloudUser.id});
+ if(error){alert(error.message);return}['gp-pr-name','gp-pr-email','gp-pr-details'].forEach(id=>document.getElementById(id).value='');await gpPrivacyLoad();toast('Privacy request registered.');
+}
+async function gpPrivacyUpdateRequest(id){
+ const status=document.getElementById('gp-pr-status-'+id).value,patch={status,updated_at:new Date().toISOString()};if(['completed','responded','refused'].includes(status))patch.completed_at=new Date().toISOString();
+ const {error}=await cloudClient.from('privacy_requests').update(patch).eq('id',id).eq('org_id',cloudOrgId);if(error){alert(error.message);return}await gpPrivacyLoad();toast('Request status updated.');
+}
+async function gpPrivacyAddIncident(){
+ if(!cloudClient||!cloudOrgId){alert('Sign in first.');return}
+ const description=document.getElementById('gp-pi-description').value.trim();if(!description){alert('Describe the incident.');return}
+ const dt=id=>document.getElementById(id).value?new Date(document.getElementById(id).value).toISOString():null;
+ const risk=document.getElementById('gp-pi-risk').value;
+ const assessment=(risk==='unknown'?'Risk assessment still required. ':'')+document.getElementById('gp-pi-assessment').value;
+ const row={org_id:cloudOrgId,occurred_at:dt('gp-pi-date'),discovered_at:dt('gp-pi-discovered')||new Date().toISOString(),affected_people_count:document.getElementById('gp-pi-count').value===''?null:Number(document.getElementById('gp-pi-count').value),serious_injury_risk:risk==='true',information_categories:document.getElementById('gp-pi-categories').value.split(',').map(x=>x.trim()).filter(Boolean),incident_description:description,risk_assessment:assessment,containment_actions:document.getElementById('gp-pi-actions').value,created_by:cloudUser.id};
+ const {error}=await cloudClient.from('privacy_incidents').insert(row);if(error){alert(error.message);return}
+ ['gp-pi-date','gp-pi-discovered','gp-pi-count','gp-pi-categories','gp-pi-description','gp-pi-assessment','gp-pi-actions'].forEach(id=>document.getElementById(id).value='');await gpPrivacyLoad();toast('Incident added to register.');
+}
+async function gpPrivacyAddConsent(){
+ if(!cloudClient||!cloudOrgId){alert('Sign in first.');return}
+ const name=document.getElementById('gp-pc-name').value.trim(),purpose=document.getElementById('gp-pc-purpose').value.trim(),wording=document.getElementById('gp-pc-text').value.trim();if(!name||!purpose||!wording){alert('Enter the person's name, specific purpose and exact consent wording.');return}
+ const status=document.getElementById('gp-pc-status').value;
+ const {error}=await cloudClient.from('privacy_consent_records').insert({org_id:cloudOrgId,person_name:name,person_email:document.getElementById('gp-pc-email').value.trim(),purpose,consent_text:wording,consent_status:status,collection_method:document.getElementById('gp-pc-method').value,obtained_at:new Date().toISOString(),withdrawn_at:status==='withdrawn'?new Date().toISOString():null,recorded_by:cloudUser.id});
+ if(error){alert(error.message);return}['gp-pc-name','gp-pc-email','gp-pc-purpose','gp-pc-text'].forEach(id=>document.getElementById(id).value='');await gpPrivacyLoad();toast('Consent record saved.');
+}
+async function gpPrivacyAddAssessment(){
+ if(!cloudClient||!cloudOrgId){alert('Sign in first.');return}
+ const project=document.getElementById('gp-pa-project').value.trim();if(!project){alert('Enter a project name.');return}
+ const row={org_id:cloudOrgId,project_name:project,assessment_date:document.getElementById('gp-pa-date').value||new Date().toISOString().slice(0,10),purposes:document.getElementById('gp-pa-purposes').value,information_categories:document.getElementById('gp-pa-categories').value,systems_and_providers:document.getElementById('gp-pa-systems').value,outside_quebec:document.getElementById('gp-pa-outside').value==='true',status:document.getElementById('gp-pa-status').value,safeguards:document.getElementById('gp-pa-safeguards').value,risks_and_mitigations:document.getElementById('gp-pa-risks').value,created_by:cloudUser.id};
+ const {error}=await cloudClient.from('privacy_assessments').insert(row);if(error){alert(error.message);return}
+ ['gp-pa-project','gp-pa-date','gp-pa-purposes','gp-pa-categories','gp-pa-systems','gp-pa-safeguards','gp-pa-risks'].forEach(id=>document.getElementById(id).value='');await gpPrivacyLoad();toast('PIA record saved.');
+}
+
 </script>
 </body>
 </html>
