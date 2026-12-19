@@ -497,6 +497,8 @@ body.gp-public-mode #gpPublicBookingPortal{display:block!important}
       <div class="field"><label>Discovery date / Date de découverte</label><input id="gp-pi-discovered" type="datetime-local"></div>
       <div class="field"><label>People affected (estimate) / Personnes touchées</label><input id="gp-pi-count" type="number" min="0" step="1"></div>
       <div class="field"><label>Serious injury risk? / Risque de préjudice sérieux?</label><select id="gp-pi-risk"><option value="false">No / Non</option><option value="true">Yes / Oui</option><option value="unknown">Not assessed / À évaluer</option></select></div>
+      <div class="field"><label>CAI notified date / Date d'avis à la CAI</label><input id="gp-pi-cai-notified" type="date"></div>
+      <div class="field"><label>Affected people notified / Date d'avis aux personnes</label><input id="gp-pi-people-notified" type="date"></div>
       <div class="field spanall"><label>Personal information involved / Renseignements concernés</label><input id="gp-pi-categories" placeholder="Customer contact details, VIN, employee data, financial details…"></div>
       <div class="field spanall"><label>Incident description / Description</label><textarea id="gp-pi-description" rows="3"></textarea></div>
       <div class="field spanall"><label>Risk assessment / Évaluation du risque</label><textarea id="gp-pi-assessment" rows="2"></textarea></div>
@@ -1624,9 +1626,9 @@ async function gpPrivacyAddIncident(){
  const dt=id=>document.getElementById(id).value?new Date(document.getElementById(id).value).toISOString():null;
  const risk=document.getElementById('gp-pi-risk').value;
  const assessment=(risk==='unknown'?'Risk assessment still required. ':'')+document.getElementById('gp-pi-assessment').value;
- const row={org_id:cloudOrgId,occurred_at:dt('gp-pi-date'),discovered_at:dt('gp-pi-discovered')||new Date().toISOString(),affected_people_count:document.getElementById('gp-pi-count').value===''?null:Number(document.getElementById('gp-pi-count').value),serious_injury_risk:risk==='true',information_categories:document.getElementById('gp-pi-categories').value.split(',').map(x=>x.trim()).filter(Boolean),incident_description:description,risk_assessment:assessment,containment_actions:document.getElementById('gp-pi-actions').value,created_by:cloudUser.id};
+ const row={org_id:cloudOrgId,occurred_at:dt('gp-pi-date'),discovered_at:dt('gp-pi-discovered')||new Date().toISOString(),affected_people_count:document.getElementById('gp-pi-count').value===''?null:Number(document.getElementById('gp-pi-count').value),serious_injury_risk:risk==='true',cai_notified_at:document.getElementById('gp-pi-cai-notified').value?new Date(document.getElementById('gp-pi-cai-notified').value+'T12:00:00').toISOString():null,people_notified_at:document.getElementById('gp-pi-people-notified').value?new Date(document.getElementById('gp-pi-people-notified').value+'T12:00:00').toISOString():null,information_categories:document.getElementById('gp-pi-categories').value.split(',').map(x=>x.trim()).filter(Boolean),incident_description:description,risk_assessment:assessment,containment_actions:document.getElementById('gp-pi-actions').value,created_by:cloudUser.id};
  const {error}=await cloudClient.from('privacy_incidents').insert(row);if(error){alert(error.message);return}
- ['gp-pi-date','gp-pi-discovered','gp-pi-count','gp-pi-categories','gp-pi-description','gp-pi-assessment','gp-pi-actions'].forEach(id=>document.getElementById(id).value='');await gpPrivacyLoad();toast('Incident added to register.');
+ ['gp-pi-date','gp-pi-discovered','gp-pi-count','gp-pi-cai-notified','gp-pi-people-notified','gp-pi-categories','gp-pi-description','gp-pi-assessment','gp-pi-actions'].forEach(id=>document.getElementById(id).value='');await gpPrivacyLoad();toast('Incident added to register.');
 }
 async function gpPrivacyAddConsent(){
  if(!cloudClient||!cloudOrgId){alert('Sign in first.');return}
