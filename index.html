@@ -1612,7 +1612,7 @@ async function gpPrivacySaveSettings(){
 }
 async function gpPrivacyAddRequest(){
  if(!cloudClient||!cloudOrgId){alert('Sign in first.');return}
- const name=document.getElementById('gp-pr-name').value.trim(),email=document.getElementById('gp-pr-email').value.trim();if(!name||!email){alert('Enter the requester's name and email.');return}
+ const name=document.getElementById('gp-pr-name').value.trim(),email=document.getElementById('gp-pr-email').value.trim();if(!name||!email){alert("Enter the requester's name and email.");return}
  const now=new Date(),due=new Date(now);due.setDate(due.getDate()+30);
  const {error}=await cloudClient.from('privacy_requests').insert({org_id:cloudOrgId,request_type:document.getElementById('gp-pr-type').value,requester_name:name,requester_email:email,request_details:document.getElementById('gp-pr-details').value,received_at:now.toISOString(),due_at:due.toISOString(),created_by:cloudUser.id});
  if(error){alert(error.message);return}['gp-pr-name','gp-pr-email','gp-pr-details'].forEach(id=>document.getElementById(id).value='');await gpPrivacyLoad();toast('Privacy request registered.');
@@ -1633,7 +1633,7 @@ async function gpPrivacyAddIncident(){
 }
 async function gpPrivacyAddConsent(){
  if(!cloudClient||!cloudOrgId){alert('Sign in first.');return}
- const name=document.getElementById('gp-pc-name').value.trim(),purpose=document.getElementById('gp-pc-purpose').value.trim(),wording=document.getElementById('gp-pc-text').value.trim();if(!name||!purpose||!wording){alert('Enter the person's name, specific purpose and exact consent wording.');return}
+ const name=document.getElementById('gp-pc-name').value.trim(),purpose=document.getElementById('gp-pc-purpose').value.trim(),wording=document.getElementById('gp-pc-text').value.trim();if(!name||!purpose||!wording){alert("Enter the person's name, specific purpose and exact consent wording.");return}
  const status=document.getElementById('gp-pc-status').value;
  const {error}=await cloudClient.from('privacy_consent_records').insert({org_id:cloudOrgId,person_name:name,person_email:document.getElementById('gp-pc-email').value.trim(),purpose,consent_text:wording,consent_status:status,collection_method:document.getElementById('gp-pc-method').value,obtained_at:new Date().toISOString(),withdrawn_at:status==='withdrawn'?new Date().toISOString():null,recorded_by:cloudUser.id});
  if(error){alert(error.message);return}['gp-pc-name','gp-pc-email','gp-pc-purpose','gp-pc-text'].forEach(id=>document.getElementById(id).value='');await gpPrivacyLoad();toast('Consent record saved.');
